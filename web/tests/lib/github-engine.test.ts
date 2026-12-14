@@ -29,7 +29,7 @@ describe("dispatchEngineWorkflow", () => {
     const result = await dispatchEngineWorkflow();
     expect(result.ok).toBe(true);
     expect(fetchMock).toHaveBeenCalledWith(
-      "https://api.github.com/repos/Qauntify/qauntify_webV1/actions/workflows/engine.yml/dispatches",
+      "https://api.github.com/repos/Kairos-Workspace/kiaros_web/actions/workflows/engine.yml/dispatches",
       expect.objectContaining({ method: "POST" }),
     );
   });
@@ -68,7 +68,7 @@ describe("dispatchXauScalperRestart", () => {
     const result = await dispatchXauScalperRestart();
     expect(result.ok).toBe(true);
     expect(fetchMock).toHaveBeenCalledWith(
-      "https://api.github.com/repos/Qauntify/qauntify_webV1/dispatches",
+      "https://api.github.com/repos/Kairos-Workspace/kiaros_web/dispatches",
       expect.objectContaining({
         method: "POST",
         body: JSON.stringify({ event_type: "run-xau-scalper" }),

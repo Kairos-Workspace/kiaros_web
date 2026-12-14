@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { useTranslation } from "@/components/i18n/LanguageProvider";
 import { formatRelativeTime } from "@/lib/format";
 import { relativeTime } from "@/lib/relative-time";
@@ -19,17 +19,22 @@ function stableDate(iso: string): string {
   return new Date(value).toISOString().slice(0, 10);
 }
 
+const noopSubscribe = () => () => {};
+
+/** False during SSR and hydration, true on every client render after. */
+function useHydrated(): boolean {
+  return useSyncExternalStore(noopSubscribe, () => true, () => false);
+}
+
 export function RelativeTime({ iso, coarse = false, className }: RelativeTimeProps) {
   const { locale } = useTranslation();
-  const [label, setLabel] = useState(() => stableDate(iso));
+  const hydrated = useHydrated();
 
-  useEffect(() => {
-    setLabel(
-      coarse
-        ? relativeTime(iso, locale)
-        : formatRelativeTime(iso, new Date(), locale)
-    );
-  }, [iso, locale, coarse]);
+  const label = !hydrated
+    ? stableDate(iso)
+    : coarse
+      ? relativeTime(iso, locale)
+      : formatRelativeTime(iso, new Date(), locale);
 
   return <span className={className}>{label}</span>;
 }
