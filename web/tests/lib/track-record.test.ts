@@ -249,7 +249,7 @@ describe("recentTrades + toClosedTrade", () => {
 });
 
 describe("getTrackRecord query", () => {
-  it("excludes the retired 1m AI scalp lane from the track record", async () => {
+  it("excludes the paused 1m/5m/15m scalping lanes from the track record", async () => {
     const { vi } = await import("vitest");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://abc.supabase.co");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon");
@@ -260,6 +260,8 @@ describe("getTrackRecord query", () => {
       await getTrackRecord();
       const url = String((fetchMock.mock.calls[0] as unknown[])[0]);
       expect(url).toContain("timeframe=neq.1m");
+      expect(url).toContain("timeframe=neq.5m");
+      expect(url).toContain("timeframe=neq.15m");
       expect(url).toContain("shadow=is.false");
     } finally {
       vi.unstubAllGlobals();
