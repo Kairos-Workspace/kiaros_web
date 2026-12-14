@@ -247,3 +247,23 @@ describe("recentTrades + toClosedTrade", () => {
     })).toBeNull();
   });
 });
+
+describe("getTrackRecord query", () => {
+  it("excludes the retired 1m AI scalp lane from the track record", async () => {
+    const { vi } = await import("vitest");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://abc.supabase.co");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "anon");
+    const fetchMock = vi.fn(async () => new Response("[]", { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const { getTrackRecord } = await import("@/lib/track-record");
+      await getTrackRecord();
+      const url = String((fetchMock.mock.calls[0] as unknown[])[0]);
+      expect(url).toContain("timeframe=neq.1m");
+      expect(url).toContain("shadow=is.false");
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
+});

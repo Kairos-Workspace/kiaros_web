@@ -8,7 +8,6 @@ table. One invocation = one scan; the per-minute loop lives in
 
 Usage: python -m signals.xau_scan
 """
-import os
 import uuid
 from datetime import datetime, timezone
 
@@ -30,12 +29,9 @@ XAU_TIMEFRAME = "1m"
 XAU_STRATEGY = "ict_fvg"
 # Floor on top of admin min_store_confidence — 1m needs a higher bar.
 XAU_MIN_STORE_CONFIDENCE = 65
-# Pulled 2026-09-06 -- ict_fvg is not profitable on any confirmation tier over
-# 8.96 years of history, including its best-case subset (choch_fvg retest
-# only); see docs/ict-fvg-backtest-results.md. super_scalp (5m, same
-# strategy) was pulled the same way in signals/models.py. Flip to False once
-# a replacement 1m strategy is designed, backtested, and XAU_STRATEGY above
-# is updated to it. Can be overridden via XAU_SCALPER_PAUSED=false env var.
+# Disabled: ict_fvg has no measured edge over 8.96 years, including its
+# best-case subset (choch_fvg retest only); see docs/ict-fvg-backtest-results.md.
+# Keep the session registered so existing 1m signals still settle correctly.
 XAU_SCALPER_PAUSED = True
 # Reserve keys from this index on (KEY5, KEY6, KEY7) for the scalper.
 SCALPER_KEY_START = 4
@@ -61,8 +57,7 @@ def scan_once(cfg, settings, session=None) -> "object":
         print("[XAUUSD] Market scanner disabled (MARKET_SCANNER_ENABLED=false)")
         return ScanResult()
 
-    paused = XAU_SCALPER_PAUSED and os.environ.get("XAU_SCALPER_PAUSED", "true").lower() in ("true", "1")
-    if paused:
+    if XAU_SCALPER_PAUSED:
         print("[XAUUSD] 1m scalp paused -- ict_fvg has no measured edge "
               "(docs/ict-fvg-backtest-results.md)")
         return ScanResult()
