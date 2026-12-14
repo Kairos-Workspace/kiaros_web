@@ -66,11 +66,8 @@ export function PoiAnalysisChart({
     const el = hostRef.current;
     if (!el) return;
 
-    if (cleanCandles.length < 2) {
-      setError("no-data");
-      setReady(false);
-      return;
-    }
+    // Too few candles: the render path shows the no-data panel directly.
+    if (cleanCandles.length < 2) return;
 
     let disposed = false;
     let ro: ResizeObserver | null = null;
@@ -220,7 +217,7 @@ export function PoiAnalysisChart({
     };
   }, [cleanCandles, levels, levelKey]);
 
-  if (error === "no-data" || cleanCandles.length < 2) {
+  if (cleanCandles.length < 2) {
     return (
       <div
         className={`flex h-full min-h-[320px] w-full items-center justify-center bg-[#0c0c0e] px-6 text-center ${
@@ -242,7 +239,7 @@ export function PoiAnalysisChart({
             <div className="h-7 w-7 animate-spin rounded-full border-2 border-zinc-700 border-t-amber-500" />
           </div>
         ) : null}
-        {error && error !== "no-data" ? (
+        {error ? (
           <div className="absolute inset-0 z-10 flex items-center justify-center px-6 text-center">
             <p className="text-xs text-zinc-500">
               <T>{"Chart data unavailable right now."}</T>
@@ -297,7 +294,7 @@ export function PoiAnalysisChart({
             <div className="h-8 w-8 animate-pulse rounded-full bg-zinc-800" />
           </div>
         ) : null}
-        {error && error !== "no-data" ? (
+        {error ? (
           <div className="absolute inset-0 z-10 flex items-center justify-center px-6 text-center">
             <p className="text-sm text-zinc-500">
               <T>{"Chart data unavailable right now."}</T>
