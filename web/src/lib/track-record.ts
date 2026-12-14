@@ -312,6 +312,8 @@ async function fetchClosedRows(accessToken?: string): Promise<RawRow[] | null> {
     // are not recommendations and must never reach the public track record.
     // RLS already blocks them — this is defence in depth.
     "&shadow=is.false" +
+    // The 1m AI scalp lane is retired; its trades no longer count.
+    "&timeframe=neq.1m" +
     "&order=closed_at.asc.nullslast";
   try {
     const res = await fetch(`${base}/rest/v1/signals?${query}`, {
