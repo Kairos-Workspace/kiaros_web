@@ -3,9 +3,10 @@
 //| Taught BBMA (Oma Ally) on XAUUSD — live publish, no AI gate.     |
 //|                                                                    |
 //| Doctrine:                                                          |
-//|   H4 bias = close vs Mid BB AND EMA50 (both must agree)           |
-//|   Primary: H1 re-entry after CSAK/CSM into MA5/10 + Mid BB        |
+//|   HTF bias = close vs Mid BB AND EMA50 (both must agree)          |
+//|   Primary: Signal TF re-entry after CSAK/CSM into MA5/10 + Mid BB |
 //|   Secondary: Extreme (MA5 outside BB) → MHV → confirm candle      |
+//|   Defaults: Signal=H1 Bias=H4 Lane=bbma. M15: M15/H1/bbma_m15.   |
 //|                                                                    |
 //| Keep KiarosTickPush.mq5 attached for ticks/candles + outcomes.  |
 //| Allow WebRequest for SignalApiUrl + ChartApiUrl origin:            |
@@ -14,12 +15,15 @@
 //+------------------------------------------------------------------+
 #property strict
 #property copyright "Kiaros"
-#property version   "1.06"
+#property version   "1.07"
 
 input string AppSymbol       = "XAUUSD";
 input string SignalApiUrl    = "https://kairos-fx-ai.vercel.app/api/mt5/signal";
 input string ChartApiUrl     = "https://kairos-fx-ai.vercel.app/api/mt5/chart";
 input string WebhookSecret   = ""; // Set MT5_WEBHOOK_SECRET from Vercel in EA inputs.
+input ENUM_TIMEFRAMES SignalPeriod = PERIOD_H1;  // Entry TF (H1 or M15)
+input ENUM_TIMEFRAMES BiasPeriod   = PERIOD_H4;  // HTF bias (H4 with H1, or H1 with M15)
+input string LaneId          = "bbma"; // bbma (H1) or bbma_m15 (M15)
 input bool   UploadChartShot = true;  // ChartScreenShot → site chart_url after publish
 input int    ChartWidth      = 1280;
 input int    ChartHeight     = 720;
@@ -111,13 +115,13 @@ void PinSignal(const string direction, const double entry, const double stop,
    if(!ShowSignalPins) return;
    if(confirmShift < 1) return;
 
-   datetime t = iTime(_Symbol, PERIOD_H1, confirmShift);
+   datetime t = iTime(_Symbol, SignalPeriod, confirmShift);
    if(t == 0) return;
-   double low = iLow(_Symbol, PERIOD_H1, confirmShift);
-   double high = iHigh(_Symbol, PERIOD_H1, confirmShift);
+   double low = iLow(_Symbol, SignalPeriod, confirmShift);
+   double high = iHigh(_Symbol, SignalPeriod, confirmShift);
    bool isBuy = (direction == "long");
    color markClr = isBuy ? clrLime : clrRed;
-   datetime tEnd = t + (datetime)(PeriodSeconds(PERIOD_H1) * 8);
+   datetime tEnd = t + (datetime)(PeriodSeconds(SignalPeriod) * 8);
    string id = "QB_" + IntegerToString((long)t) + (isBuy ? "_B" : "_S");
 
    string arrow = id + "_arr";
@@ -291,20 +295,20 @@ bool StructuralTps(const double entry, const double stop, const bool isLong,
 // Returns 1=up, -1=down, 0=neutral — H4 closed as of this H1 confirm bar.
 int HtfBiasAt(const int confirmShift)
   {
-   datetime t = iTime(_Symbol, PERIOD_H1, confirmShift);
+   datetime t = iTime(_Symbol, SignalPeriod, confirmShift);
    if(t <= 0) return 0;
-   datetime h1Close = t + (datetime)PeriodSeconds(PERIOD_H1);
-   int h4 = iBarShift(_Symbol, PERIOD_H4, h1Close - 1, true);
+   datetime h1Close = t + (datetime)PeriodSeconds(SignalPeriod);
+   int h4 = iBarShift(_Symbol, BiasPeriod, h1Close - 1, true);
    if(h4 < 0) return 0;
-   datetime h4Open = iTime(_Symbol, PERIOD_H4, h4);
-   if(h4Open > 0 && h4Open + (datetime)PeriodSeconds(PERIOD_H4) > h1Close)
+   datetime h4Open = iTime(_Symbol, BiasPeriod, h4);
+   if(h4Open > 0 && h4Open + (datetime)PeriodSeconds(BiasPeriod) > h1Close)
       h4 += 1; // H4 still forming at H1 close → use prior closed
    if(h4 < 0) return 0;
 
    double mid, ema50, close;
    if(!Copy1(hBb4, 0, h4, mid)) return 0;
    if(!Copy1(hEma504, 0, h4, ema50)) return 0;
-   close = iClose(_Symbol, PERIOD_H4, h4);
+   close = iClose(_Symbol, BiasPeriod, h4);
    if(close > mid && close > ema50) return 1;
    if(close < mid && close < ema50) return -1;
    return 0;
@@ -331,7 +335,7 @@ string ArmingSignalAt(const bool up, const int confirmShift)
          if(!Copy1(hMa5l1, 0, shift, ma5)) continue;
          if(!Copy1(hMa10l1, 0, shift, ma10)) continue;
         }
-      close = iClose(_Symbol, PERIOD_H1, shift);
+      close = iClose(_Symbol, SignalPeriod, shift);
       double band = up ? upper : lower;
       if((up && close > band) || (!up && close < band))
          found = "csm";
@@ -374,9 +378,9 @@ int MhvShiftAt(const bool sell, const int confirmShift)
       double upper, lower;
       if(!Copy1(hBb1, 1, shift, upper)) continue;
       if(!Copy1(hBb1, 2, shift, lower)) continue;
-      double high = iHigh(_Symbol, PERIOD_H1, shift);
-      double low = iLow(_Symbol, PERIOD_H1, shift);
-      double close = iClose(_Symbol, PERIOD_H1, shift);
+      double high = iHigh(_Symbol, SignalPeriod, shift);
+      double low = iLow(_Symbol, SignalPeriod, shift);
+      double close = iClose(_Symbol, SignalPeriod, shift);
       if(sell)
         {
          if(high >= upper && close < upper) { best = shift; break; }
@@ -412,12 +416,12 @@ bool TryReentryAt(const int bias, const int confirmShift,
    if(!Copy1(hMa5h1, 0, confirmShift, ma5h)) return false;
    if(!Copy1(hMa5l1, 0, confirmShift, ma5l)) return false;
 
-   double pullLow = iLow(_Symbol, PERIOD_H1, pull);
-   double pullHigh = iHigh(_Symbol, PERIOD_H1, pull);
-   double pullClose = iClose(_Symbol, PERIOD_H1, pull);
-   double barLow = iLow(_Symbol, PERIOD_H1, confirmShift);
-   double barHigh = iHigh(_Symbol, PERIOD_H1, confirmShift);
-   double barClose = iClose(_Symbol, PERIOD_H1, confirmShift);
+   double pullLow = iLow(_Symbol, SignalPeriod, pull);
+   double pullHigh = iHigh(_Symbol, SignalPeriod, pull);
+   double pullClose = iClose(_Symbol, SignalPeriod, pull);
+   double barLow = iLow(_Symbol, SignalPeriod, confirmShift);
+   double barHigh = iHigh(_Symbol, SignalPeriod, confirmShift);
+   double barClose = iClose(_Symbol, SignalPeriod, confirmShift);
 
    if(bias > 0)
      {
@@ -461,10 +465,10 @@ bool TryExtremeMhvAt(const int bias, const int confirmShift,
    if(confirmShift < 1) return false;
    double atr;
    if(!Copy1(hAtr1, 0, confirmShift, atr) || atr <= 0.0) return false;
-   double barOpen = iOpen(_Symbol, PERIOD_H1, confirmShift);
-   double barHigh = iHigh(_Symbol, PERIOD_H1, confirmShift);
-   double barLow = iLow(_Symbol, PERIOD_H1, confirmShift);
-   double barClose = iClose(_Symbol, PERIOD_H1, confirmShift);
+   double barOpen = iOpen(_Symbol, SignalPeriod, confirmShift);
+   double barHigh = iHigh(_Symbol, SignalPeriod, confirmShift);
+   double barLow = iLow(_Symbol, SignalPeriod, confirmShift);
+   double barClose = iClose(_Symbol, SignalPeriod, confirmShift);
 
    if(bias != 1 && EscapedAt(true, confirmShift))
      {
@@ -477,7 +481,7 @@ bool TryExtremeMhvAt(const int bias, const int confirmShift,
             entry = barClose;
             double spikeHigh = barHigh;
             for(int s = confirmShift; s <= mhv; s++)
-               spikeHigh = MathMax(spikeHigh, iHigh(_Symbol, PERIOD_H1, s));
+               spikeHigh = MathMax(spikeHigh, iHigh(_Symbol, SignalPeriod, s));
             stop = spikeHigh + StopAtrBuffer * atr;
             if(stop > entry && RiskOk(entry, stop, atr))
               {
@@ -510,7 +514,7 @@ bool TryExtremeMhvAt(const int bias, const int confirmShift,
             entry = barClose;
             double spikeLow = barLow;
             for(int s = confirmShift; s <= mhv; s++)
-               spikeLow = MathMin(spikeLow, iLow(_Symbol, PERIOD_H1, s));
+               spikeLow = MathMin(spikeLow, iLow(_Symbol, SignalPeriod, s));
             stop = spikeLow - StopAtrBuffer * atr;
             if(stop < entry && RiskOk(entry, stop, atr))
               {
@@ -552,7 +556,7 @@ bool DetectAt(const int confirmShift,
 void BackfillHistoryPins()
   {
    if(!ShowSignalPins || HistoryPinBars <= 0) return;
-   int bars = Bars(_Symbol, PERIOD_H1);
+   int bars = Bars(_Symbol, SignalPeriod);
    int maxShift = HistoryPinBars;
    if(maxShift > bars - MinBars - 5)
       maxShift = bars - MinBars - 5;
@@ -586,19 +590,21 @@ bool Publish(const string direction, const double entry, const double stop,
       lastStatus = "set WebhookSecret";
       return false;
      }
-   datetime barTime = iTime(_Symbol, PERIOD_H1, 1);
+   datetime barTime = iTime(_Symbol, SignalPeriod, 1);
    string biasStr = bias > 0 ? "up" : (bias < 0 ? "down" : "null");
    string trigJson = trigger == "" ? "null" : ("\"" + trigger + "\"");
    string body = StringFormat(
-      "{\"symbol\":\"%s\",\"timeframe\":\"bbma\",\"direction\":\"%s\","
+      "{\"symbol\":\"%s\",\"timeframe\":\"%s\",\"direction\":\"%s\","
       "\"entry\":%.5f,\"stop_loss\":%.5f,\"take_profit\":%.5f,"
       "\"take_profit_2\":%.5f,\"take_profit_3\":%.5f,\"confidence\":%d,"
-      "\"rationale\":\"Taught BBMA %s (H4 bias %s, MT5 EA live)\","
+      "\"rationale\":\"Taught BBMA %s (%s bias %s, MT5 EA live)\","
       "\"bar_time\":%d,"
       "\"indicators\":{\"strategy\":\"%s\",\"side\":\"%s\",\"trigger\":%s,"
-      "\"htf_bias\":\"%s\",\"source\":\"mt5_ea\",\"doctrine\":\"taught_mtf\"}}",
-      AppSymbol, direction, entry, stop, tp1, tp2, tp3, Confidence,
-      strategy, biasStr, (int)barTime, strategy, side, trigJson, biasStr);
+      "\"htf_bias\":\"%s\",\"source\":\"mt5_ea\",\"doctrine\":\"taught_mtf\","
+      "\"signal_period\":%d,\"bias_period\":%d}}",
+      AppSymbol, LaneId, direction, entry, stop, tp1, tp2, tp3, Confidence,
+      strategy, EnumToString(BiasPeriod), biasStr, (int)barTime, strategy, side, trigJson, biasStr,
+      (int)SignalPeriod, (int)BiasPeriod);
 
    string resp = "";
    lastHttp = HttpPost(SignalApiUrl, body, resp);
@@ -618,9 +624,11 @@ bool Publish(const string direction, const double entry, const double stop,
      }
    if(lastHttp == 409)
      {
+      // Open live lock already held — treat as handled so we advance the bar
+      // instead of retrying every 15s forever.
       signalsSkip++;
       lastStatus = "skip: open signal exists";
-      return false;
+      return true;
      }
    signalsFail++;
    if(lastHttp == -1)
@@ -634,8 +642,8 @@ bool Publish(const string direction, const double entry, const double stop,
 void UpdateComment()
   {
    Comment(StringFormat(
-      "KiarosBBMA | ok:%d fail:%d skip:%d | %s | lastH1:%s",
-      signalsOk, signalsFail, signalsSkip, lastStatus,
+      "KiarosBBMA %s | ok:%d fail:%d skip:%d | %s | last:%s",
+      LaneId, signalsOk, signalsFail, signalsSkip, lastStatus,
       TimeToString(lastEvaluatedBar, TIME_DATE|TIME_MINUTES)));
   }
 
@@ -646,19 +654,24 @@ int OnInit()
       Print("KiarosBBMA: set WebhookSecret in EA inputs before connecting.");
       return INIT_PARAMETERS_INCORRECT;
      }
+   if(LaneId != "bbma" && LaneId != "bbma_m15")
+     {
+      Print("KiarosBBMA: LaneId must be bbma or bbma_m15 (got ", LaneId, ")");
+      return INIT_PARAMETERS_INCORRECT;
+     }
 
    if(_Symbol != AppSymbol && StringFind(_Symbol, "XAU") < 0 && StringFind(_Symbol, "GOLD") < 0)
       Print("KiarosBBMA: attach on XAU/GOLD chart (AppSymbol=", AppSymbol, ")");
 
-   hBb1 = iBands(_Symbol, PERIOD_H1, 20, 0, 2.0, PRICE_CLOSE);
-   hMa5h1 = iMA(_Symbol, PERIOD_H1, 5, 0, MODE_LWMA, PRICE_HIGH);
-   hMa5l1 = iMA(_Symbol, PERIOD_H1, 5, 0, MODE_LWMA, PRICE_LOW);
-   hMa10h1 = iMA(_Symbol, PERIOD_H1, 10, 0, MODE_LWMA, PRICE_HIGH);
-   hMa10l1 = iMA(_Symbol, PERIOD_H1, 10, 0, MODE_LWMA, PRICE_LOW);
-   hEma501 = iMA(_Symbol, PERIOD_H1, 50, 0, MODE_EMA, PRICE_CLOSE);
-   hAtr1 = iATR(_Symbol, PERIOD_H1, 14);
-   hBb4 = iBands(_Symbol, PERIOD_H4, 20, 0, 2.0, PRICE_CLOSE);
-   hEma504 = iMA(_Symbol, PERIOD_H4, 50, 0, MODE_EMA, PRICE_CLOSE);
+   hBb1 = iBands(_Symbol, SignalPeriod, 20, 0, 2.0, PRICE_CLOSE);
+   hMa5h1 = iMA(_Symbol, SignalPeriod, 5, 0, MODE_LWMA, PRICE_HIGH);
+   hMa5l1 = iMA(_Symbol, SignalPeriod, 5, 0, MODE_LWMA, PRICE_LOW);
+   hMa10h1 = iMA(_Symbol, SignalPeriod, 10, 0, MODE_LWMA, PRICE_HIGH);
+   hMa10l1 = iMA(_Symbol, SignalPeriod, 10, 0, MODE_LWMA, PRICE_LOW);
+   hEma501 = iMA(_Symbol, SignalPeriod, 50, 0, MODE_EMA, PRICE_CLOSE);
+   hAtr1 = iATR(_Symbol, SignalPeriod, 14);
+   hBb4 = iBands(_Symbol, BiasPeriod, 20, 0, 2.0, PRICE_CLOSE);
+   hEma504 = iMA(_Symbol, BiasPeriod, 50, 0, MODE_EMA, PRICE_CLOSE);
 
    if(hBb1 == INVALID_HANDLE || hMa5h1 == INVALID_HANDLE || hMa5l1 == INVALID_HANDLE ||
       hMa10h1 == INVALID_HANDLE || hMa10l1 == INVALID_HANDLE || hEma501 == INVALID_HANDLE ||
@@ -668,7 +681,7 @@ int OnInit()
       return INIT_FAILED;
      }
 
-   // Visible BBMA stack (same handles used for signal math). Best on H1 chart.
+   // Visible BBMA stack (same handles used for signal math). Match SignalPeriod chart.
    PlotAdd(hBb1);      // BB 20/2
    PlotAdd(hMa5h1);    // LWMA 5 High
    PlotAdd(hMa5l1);    // LWMA 5 Low
@@ -698,20 +711,21 @@ void OnDeinit(const int reason)
 
 void OnTick()
   {
-   if(Bars(_Symbol, PERIOD_H1) < MinBars + 5) return;
-   if(Bars(_Symbol, PERIOD_H4) < MinBars) return;
+   if(Bars(_Symbol, SignalPeriod) < MinBars + 5) return;
+   if(Bars(_Symbol, BiasPeriod) < MinBars) return;
 
    // One-shot: draw historical BUY/SELL pins. Never webhook those.
+   // Leave lastEvaluatedBar=0 so the current closed bar is still eligible
+   // for a live publish (history pins alone used to skip it forever).
    if(!historyDone)
      {
       BackfillHistoryPins();
-      lastEvaluatedBar = iTime(_Symbol, PERIOD_H1, 1);
       historyDone = true;
       UpdateComment();
-      return;
+      // fall through into live evaluate for bar shift 1
      }
 
-   datetime barTime = iTime(_Symbol, PERIOD_H1, 1); // last closed H1
+   datetime barTime = iTime(_Symbol, SignalPeriod, 1); // last closed H1
    if(barTime == 0) return;
 
    static datetime failedBar = 0;
