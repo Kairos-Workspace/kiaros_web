@@ -134,6 +134,9 @@ const EXCLUDE_SHADOW = "&shadow=is.false";
 // Retired floor signals remain in storage for historical outcome tracking but
 // must stay out of every active strategy tab.
 const EXCLUDE_RETIRED_FLOOR = "&timeframe=neq.floor";
+// Scalping lanes are paused; keep their historical rows out of every display
+// and export while retaining them in storage for outcome tracking.
+const EXCLUDE_SCALPING = "&timeframe=neq.1m&timeframe=neq.5m&timeframe=neq.15m";
 // Taught BBMA live lane (EA). H1=`bbma`, M15=`bbma_m15`; early publishes
 // were 1h + indicators.source=mt5_ea — include all so the tab is complete.
 const BBMA_LANE =
@@ -168,7 +171,7 @@ async function fetchRows(
   if (!config) return null;
   try {
     const response = await fetch(
-      `${config.url}/rest/v1/signals?${query}${EXCLUDE_SHADOW}${EXCLUDE_RETIRED_FLOOR}`,
+      `${config.url}/rest/v1/signals?${query}${EXCLUDE_SHADOW}${EXCLUDE_RETIRED_FLOOR}${EXCLUDE_SCALPING}`,
       {
         headers: {
           apikey: config.anonKey,
@@ -228,7 +231,7 @@ async function fetchRowsPaginated(
   const rangeEnd = offset + pageSize - 1;
   try {
     const response = await fetch(
-      `${config.url}/rest/v1/signals?${query}${EXCLUDE_SHADOW}${EXCLUDE_RETIRED_FLOOR}`,
+      `${config.url}/rest/v1/signals?${query}${EXCLUDE_SHADOW}${EXCLUDE_RETIRED_FLOOR}${EXCLUDE_SCALPING}`,
       {
         headers: {
           apikey: config.anonKey,

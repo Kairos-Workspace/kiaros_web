@@ -12,14 +12,12 @@ def test_tick_runs_engine_only_for_due_sessions():
     def fake_run(*, sessions=None):
         seen.append(tuple(s.name for s in sessions))
 
-    # super_scalp (5m) was pulled to AUXILIARY_SESSIONS -- see
-    # docs/ict-fvg-backtest-results.md -- so it's not in TRADING_SESSIONS to
-    # be due here.
+    # Scalping sessions are auxiliary only and are not due for scanning.
     last_fired: dict[str, int] = {}
     names = tick(last_fired, now_ms=now_ms, run_fn=fake_run)
-    assert set(names) == {"scalp", "swing"}
+    assert set(names) == {"swing"}
     assert len(seen) == 1
-    assert set(seen[0]) == {"scalp", "swing"}
+    assert set(seen[0]) == {"swing"}
 
     # Same bar again — no re-fire
     assert tick(last_fired, now_ms=now_ms, run_fn=fake_run) == []

@@ -110,7 +110,9 @@ bool PushCandlesJson(const string candlesArrayJson)
       "{\"symbol\":\"%s\",\"timeframe\":\"1m\",\"candles\":%s}",
       AppSymbol, candlesArrayJson);
    string resp = "";
-   lastCandleHttp = HttpPost(CandleApiUrl, body, resp);
+   // Candles payloads are large; default HttpPost timeout (2.5s) causes MT5
+   // internal HTTP 1003 when Vercel/Supabase is cold. Use 30s like BBMA.
+   lastCandleHttp = HttpPost(CandleApiUrl, body, resp, 30000);
    if(lastCandleHttp == 200)
      {
       candleSendsOk++;
@@ -861,7 +863,7 @@ bool ProcessOnePending(const string block)
    string body = "{\"signal_id\":\"" + id +
                  "\",\"kind\":\"setup\",\"tight_frame\":false,\"image_base64\":\"" + b64 + "\"}";
    string resp = "";
-   lastChartHttp = HttpPost(ChartUploadUrl, body, resp);
+   lastChartHttp = HttpPost(ChartUploadUrl, body, resp, 30000);
    if(lastChartHttp == 200)
      {
       chartUploadsOk++;
@@ -951,7 +953,7 @@ void OnTick()
          AppSymbol, bid, ask, mid, mid, (int)TimeCurrent());
 
       string resp = "";
-      lastStatus = HttpPost(ApiUrl, body, resp, 2500);
+      lastStatus = HttpPost(ApiUrl, body, resp, 15000);
 
       if(lastStatus == -1)
         {

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   comingSoonFilterOption,
   isComingSoonTab,
+  parseAiSignalStrategy,
   parseSignalsBrowseTab,
   SIGNAL_FILTER_OPTIONS,
   ADMIN_SIGNAL_FILTER_OPTIONS,
@@ -11,6 +12,13 @@ import {
 describe("parseSignalsBrowseTab", () => {
   it("accepts the live SMC lane", () => {
     expect(parseSignalsBrowseTab("smc")).toBe("smc");
+  });
+
+  describe("parseAiSignalStrategy", () => {
+    it("falls back to all for removed scalping strategies", () => {
+      expect(parseAiSignalStrategy("scalping")).toBe("all");
+      expect(parseAiSignalStrategy("super-scalping")).toBe("all");
+    });
   });
 
   it("keeps coming-soon strategy ids so the page can open them", () => {
@@ -51,6 +59,11 @@ describe("SIGNAL_FILTER_OPTIONS", () => {
     expect(smc?.disabled).toBeFalsy();
     expect(smc?.comingSoon).toBeFalsy();
   });
+
+  it("does not expose scalping strategy filters", () => {
+    expect(SIGNAL_FILTER_OPTIONS.map((option) => option.id)).not.toContain("scalping");
+    expect(SIGNAL_FILTER_OPTIONS.map((option) => option.id)).not.toContain("super-scalping");
+  });
 });
 
 describe("ADMIN_SIGNAL_FILTER_OPTIONS", () => {
@@ -58,5 +71,10 @@ describe("ADMIN_SIGNAL_FILTER_OPTIONS", () => {
     const smc = ADMIN_SIGNAL_FILTER_OPTIONS.find((o) => o.id === "smc");
     expect(smc).toBeDefined();
     expect(smc?.disabled).toBeFalsy();
+  });
+
+  it("does not expose scalping admin filters", () => {
+    expect(ADMIN_SIGNAL_FILTER_OPTIONS.map((option) => option.id)).not.toContain("scalping");
+    expect(ADMIN_SIGNAL_FILTER_OPTIONS.map((option) => option.id)).not.toContain("super-scalping");
   });
 });
