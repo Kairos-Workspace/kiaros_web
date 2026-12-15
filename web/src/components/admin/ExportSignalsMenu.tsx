@@ -5,7 +5,7 @@ import { useTranslation } from "@/components/i18n/LanguageProvider";
 
 import { useEffect, useId, useRef, useState } from "react";
 
-type ExportTab = "all" | "super-scalping" | "scalping" | "swing" | "smc";
+type ExportTab = "all" | "swing" | "smc";
 
 export function ExportSignalsMenu({
   tab,

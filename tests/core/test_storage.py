@@ -659,8 +659,8 @@ def test_open_signals_same_direction_excludes_matching_strategy():
     assert result == [{"timeframe": "1h", "indicators": {"strategy": "msnr"}}]
     assert "symbol=eq.BTCUSD" in session.last_url
     assert "direction=eq.long" in session.last_url
-    # Tracks TRADING_SESSIONS: scalp (15m) + swing (1h). SMC is EA-only.
-    assert "timeframe=in.(15m,1h)" in session.last_url
+    # Tracks TRADING_SESSIONS: swing (1h); paused scalping and SMC are auxiliary.
+    assert "timeframe=in.(1h)" in session.last_url
     assert "shadow=is.false" in session.last_url
 
 
@@ -692,7 +692,7 @@ def test_open_signals_same_direction_excludes_auxiliary_session_timeframes():
     # payload it's given regardless of the URL, so this test's real
     # assertion is on the URL: confirm the query is scoped to only the
     # currently-scanned main-session timeframes.
-    assert "timeframe=in.(15m,1h)" in session.last_url
+    assert "timeframe=in.(1h)" in session.last_url
 
 
 def test_open_signals_same_direction_empty_when_only_same_strategy_open():

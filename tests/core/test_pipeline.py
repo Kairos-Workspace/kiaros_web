@@ -512,13 +512,10 @@ def test_main_passes_scan_candles_to_outcome_tracker(monkeypatch):
 
     engine_module.main()
 
-    assert seen["prefetched"] == {
-        ("BTCUSDT", "15m"): candles,
-        ("BTCUSDT", "1h"): candles,
-    }
+    assert seen["prefetched"] == {("BTCUSDT", "1h"): candles}
 
 
-def test_main_calls_detect_confluence_with_newly_confirmed_signals(monkeypatch):
+def test_main_keeps_paused_scalping_signals_out_of_confluence(monkeypatch):
     from signals.models import CandidateSetup, Confirmation, make_signal
 
     _patch_engine_lock(monkeypatch)
@@ -560,7 +557,7 @@ def test_main_calls_detect_confluence_with_newly_confirmed_signals(monkeypatch):
 
     engine_module.main()
 
-    assert captured["signals"] == [confirmed]
+    assert captured["signals"] == []
 
 
 def test_main_folds_published_confluence_signals_into_run_summary(monkeypatch):
@@ -625,23 +622,20 @@ def test_main_confluence_failure_does_not_block_run(monkeypatch):
     assert len(runs) == 1
 
 
-def test_trading_sessions_define_all_three_streams():
+def test_trading_sessions_only_scan_swing_and_keep_paused_lanes_for_settlement():
     from signals.models import ALL_SESSIONS, AUXILIARY_SESSIONS, TRADING_SESSIONS
 
-    # super_scalp (5m ict_fvg) was pulled to AUXILIARY_SESSIONS 2026-09-06 --
-    # see docs/ict-fvg-backtest-results.md -- not profitable on any
-    # confirmation tier over 8.96 years. It's still declared there (checked
-    # below) so an already-open 5m signal settles with the right expiry; it's
-    # just not one of the streams the engine actively scans right now.
+    # Scalping sessions are not actively scanned; their declarations let
+    # already-open rows settle with the correct expiry.
     by_name = {s.name: s for s in TRADING_SESSIONS}
-    assert set(by_name) == {"scalp", "swing"}
-    assert by_name["scalp"].timeframe == "15m"
+    assert set(by_name) == {"swing"}
     assert by_name["swing"].timeframe == "1h"
     assert by_name["swing"].confluence_timeframe == "4h"
     assert by_name["swing"].strategy == "msnr"
-    assert by_name["scalp"].max_open_days < by_name["swing"].max_open_days
 
     aux_by_name = {s.name: s for s in AUXILIARY_SESSIONS}
+    assert aux_by_name["scalp"].timeframe == "15m"
+    assert aux_by_name["scalp"].strategy == "cloud_mss"
     assert aux_by_name["smc"].timeframe == "smc"
     assert aux_by_name["smc"].strategy == "ict_smc"
     assert aux_by_name["super_scalp"].timeframe == "5m"
@@ -649,7 +643,7 @@ def test_trading_sessions_define_all_three_streams():
     assert aux_by_name["super_scalp"].confluence_timeframe == "15m"
     # Faster sessions must expire faster: a 5m setup left open for two weeks
     # is meaningless.
-    assert aux_by_name["super_scalp"].max_open_days <= by_name["scalp"].max_open_days
+    assert aux_by_name["super_scalp"].max_open_days <= aux_by_name["scalp"].max_open_days
 
     # One session per timeframe — outcome_tracker keys expiry off a dict built
     # from ALL_SESSIONS, so a duplicate would win at random.
@@ -813,15 +807,11 @@ def test_main_prefetches_recent_maps_once_per_session_not_per_symbol(monkeypatch
 
     engine_module.main()
 
-    # One batched call per scanned session, each covering all 3 symbols —
-    # not one call per symbol. super_scalp (5m) stays in AUXILIARY_SESSIONS
-    # -- see docs/ict-fvg-backtest-results.md.
+    # One batched call for the active swing session, covering all 3 symbols.
     assert events_calls == [
-        (("BTCUSDT", "ETHUSDT", "PAXGUSDT"), "15m"),
         (("BTCUSDT", "ETHUSDT", "PAXGUSDT"), "1h"),
     ]
     assert signals_calls == [
-        (("BTCUSDT", "ETHUSDT", "PAXGUSDT"), "15m"),
         (("BTCUSDT", "ETHUSDT", "PAXGUSDT"), "1h"),
     ]
 
@@ -862,7 +852,7 @@ def test_main_passes_prefetched_maps_into_scan_symbol(monkeypatch):
     assert all(pair == (sentinel_events, sentinel_signals) for pair in seen)
 
 
-def test_main_scans_every_symbol_in_both_sessions(monkeypatch):
+def test_main_scans_every_symbol_in_active_session(monkeypatch):
     _patch_engine_lock(monkeypatch)
     settings = BotSettings(symbols=("BTCUSDT", "ETHUSDT"))
     monkeypatch.setattr(engine_module, "load_config", _config)
@@ -890,12 +880,10 @@ def test_main_scans_every_symbol_in_both_sessions(monkeypatch):
     engine_module.main()
 
     assert sorted(scanned) == [
-        ("BTCUSDT", "15m"), ("BTCUSDT", "1h"),
-        ("ETHUSDT", "15m"), ("ETHUSDT", "1h"),
+        ("BTCUSDT", "1h"), ("ETHUSDT", "1h"),
     ]
     outcomes = runs[0]["outcomes"]
     assert [(o["symbol"], o["timeframe"]) for o in outcomes] == [
-        ("BTCUSDT", "15m"), ("ETHUSDT", "15m"),
         ("BTCUSDT", "1h"), ("ETHUSDT", "1h"),
     ]
 
@@ -932,14 +920,9 @@ def test_main_skips_retired_gbpusd_even_when_in_bot_settings(monkeypatch):
 
     engine_module.main()
 
-    assert sorted(scanned) == [
-        ("BTCUSDT", "15m"), ("BTCUSDT", "1h"),
-    ]
+    assert sorted(scanned) == [("BTCUSDT", "1h")]
     assert all("GBP" not in symbol for symbol, _ in scanned)
-    assert prefetched == [
-        (("BTCUSDT",), "15m"),
-        (("BTCUSDT",), "1h"),
-    ]
+    assert prefetched == [(("BTCUSDT",), "1h")]
 
 
 def test_main_passes_each_sessions_confluence_timeframe_to_scan_symbol(monkeypatch):
@@ -968,7 +951,7 @@ def test_main_passes_each_sessions_confluence_timeframe_to_scan_symbol(monkeypat
 
     engine_module.main()
 
-    assert sorted(seen) == [("15m", None), ("1h", "4h")]
+    assert sorted(seen) == [("1h", "4h")]
 
 
 def test_main_prefetch_is_keyed_by_symbol_and_timeframe(monkeypatch):
@@ -999,10 +982,7 @@ def test_main_prefetch_is_keyed_by_symbol_and_timeframe(monkeypatch):
 
     engine_module.main()
 
-    assert seen["prefetched"] == {
-        ("BTCUSDT", "15m"): candles,
-        ("BTCUSDT", "1h"): candles,
-    }
+    assert seen["prefetched"] == {("BTCUSDT", "1h"): candles}
 
 
 def test_scan_symbol_skips_when_recently_evaluated_this_session(monkeypatch):
@@ -1230,13 +1210,14 @@ def test_paper_failure_never_breaks_the_scan(monkeypatch):
                                timeframe="1h", session=None)  # must not raise
 
 
-def test_fifteen_minute_session_runs_cloud_mss():
+def test_fifteen_minute_scalping_session_is_paused_but_registered():
     from signals.models import ALL_SESSIONS, TRADING_SESSIONS
 
-    by_tf = {s.timeframe: s for s in TRADING_SESSIONS}
-    assert "15m" in by_tf, "the 15m session must be scanned again"
+    by_tf = {s.timeframe: s for s in ALL_SESSIONS}
+    assert "15m" in by_tf
     assert by_tf["15m"].strategy == "cloud_mss"
     assert by_tf["15m"].max_open_days == 2
+    assert "15m" not in {s.timeframe for s in TRADING_SESSIONS}
     # Exactly one session may claim a timeframe: outcome_tracker keys expiry
     # off ALL_SESSIONS by timeframe, so a duplicate would win at random.
     timeframes = [s.timeframe for s in ALL_SESSIONS]

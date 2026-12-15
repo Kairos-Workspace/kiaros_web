@@ -4,11 +4,9 @@ import autoTable from "jspdf-autotable";
 
 import type { Signal } from "@/lib/signals";
 
-export type ExportTab = "all" | "super-scalping" | "scalping" | "swing" | "smc";
+export type ExportTab = "all" | "swing" | "smc";
 
 export function timeframeForTab(tab: ExportTab): string | undefined {
-  if (tab === "super-scalping") return "5m";
-  if (tab === "scalping") return "15m";
   if (tab === "swing") return "1h";
   if (tab === "smc") return "smc";
   return undefined;
@@ -16,8 +14,6 @@ export function timeframeForTab(tab: ExportTab): string | undefined {
 
 export function parseExportTab(value: string | null): ExportTab {
   if (
-    value === "super-scalping" ||
-    value === "scalping" ||
     value === "swing" ||
     value === "smc"
   ) {
@@ -85,16 +81,11 @@ export function buildClosedSignalsPdf(
   tab: ExportTab,
 ): ArrayBuffer {
   const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
-  const label =
-    tab === "super-scalping"
-      ? "Super scalping (5m)"
-      : tab === "scalping"
-        ? "Scalping (15m)"
-        : tab === "swing"
-          ? "Swing (1h)"
-          : tab === "smc"
-            ? "SMC (1h)"
-            : "All timeframes";
+  const label = tab === "swing"
+    ? "Swing (1h)"
+    : tab === "smc"
+      ? "SMC (1h)"
+      : "All timeframes";
 
   doc.setFontSize(14);
   doc.text(`Kiaros — closed signals (${label})`, 40, 36);

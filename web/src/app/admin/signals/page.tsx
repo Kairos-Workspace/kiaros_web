@@ -30,8 +30,6 @@ export const revalidate = 30;
 type SignalsTab =
   | "all"
   | "llm"
-  | "super-scalping"
-  | "scalping"
   | "swing"
   | "bbma"
   | "smc";
@@ -39,8 +37,6 @@ type SignalsTab =
 function parseTab(tab: string | undefined): SignalsTab {
   if (tab === "llm") return "llm";
   if (tab === "swing") return "swing";
-  if (tab === "scalping") return "scalping";
-  if (tab === "super-scalping") return "super-scalping";
   if (tab === "bbma") return "bbma";
   if (tab === "smc") return "smc";
   return "all";
@@ -59,15 +55,11 @@ export default async function AdminSignals({
   const timeframe =
     currentTab === "swing"
       ? "1h"
-      : currentTab === "scalping"
-        ? "15m"
-        : currentTab === "super-scalping"
-          ? "5m"
-          : currentTab === "bbma"
-            ? "bbma"
-            : currentTab === "smc"
-              ? "smc"
-              : undefined;
+      : currentTab === "bbma"
+        ? "bbma"
+        : currentTab === "smc"
+          ? "smc"
+          : undefined;
   const page = Math.max(1, parseInt(pageParam ?? "1", 10) || 1);
   const isLlmTab = currentTab === "llm";
 
@@ -93,8 +85,6 @@ export default async function AdminSignals({
     currentTab !== "all" ? { tab: currentTab } : {};
 
   const exportTab =
-    currentTab === "super-scalping" ||
-    currentTab === "scalping" ||
     currentTab === "swing" ||
     currentTab === "smc"
       ? currentTab

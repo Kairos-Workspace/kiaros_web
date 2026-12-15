@@ -5,11 +5,7 @@ export type ComingSoonTab = (typeof COMING_SOON_TABS)[number];
 export type SignalsBrowseTab = "all" | "ai" | "bbma" | "smc" | ComingSoonTab;
 
 /** Sub-filter within the AI Signal tab — one strategy or every strategy. */
-export type AiSignalStrategy =
-  | "all"
-  | "super-scalping"
-  | "scalping"
-  | "swing";
+export type AiSignalStrategy = "all" | "swing";
 
 export type SignalFilterOption = {
   id: string;
@@ -49,8 +45,6 @@ export function parseSignalsBrowseTab(tab: string | undefined): SignalsBrowseTab
 export function parseAiSignalStrategy(
   strategy: string | undefined,
 ): AiSignalStrategy {
-  if (strategy === "super-scalping") return "super-scalping";
-  if (strategy === "scalping") return "scalping";
   if (strategy === "swing") return "swing";
   return "all";
 }
@@ -79,16 +73,12 @@ export const SIGNAL_FILTER_OPTIONS: SignalFilterOption[] = HIDE_AI_SCANNER
 /** Sub-strategy pills shown inside the AI Signal tab. */
 export const AI_SIGNAL_STRATEGY_OPTIONS: SignalFilterOption[] = [
   { id: "all", label: "All", hint: "All AI Strategies", code: "ALL" },
-  { id: "super-scalping", label: "Super Scalp", hint: "5m ICT FVG", code: "5M" },
-  { id: "scalping", label: "Scalping", hint: "15m Cloud + MSS", code: "15M" },
   { id: "swing", label: "Swing", hint: "1h AI Confirmed", code: "1H" },
 ];
 
 export const ADMIN_SIGNAL_FILTER_OPTIONS: SignalFilterOption[] = [
   { id: "all", label: "All", hint: "Every stored signal", code: "ALL" },
   { id: "llm", label: "LLM", hint: "AI Confirmed", code: "LLM" },
-  { id: "super-scalping", label: "Super scalp (5m)", hint: "ICT FVG", code: "5M" },
-  { id: "scalping", label: "Scalping (15m)", hint: "Cloud + MSS", code: "15M" },
   { id: "swing", label: "Swing (1h)", hint: "AI-confirmed", code: "1H" },
   { id: "bbma", label: "BBMA", hint: "XAU live EA", code: "BBMA" },
   { id: "smc", label: "SMC", hint: "XAU live EA", code: "SMC" },

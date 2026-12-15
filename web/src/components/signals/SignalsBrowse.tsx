@@ -20,30 +20,6 @@ const ALL_PAGE_SIZE = 20;
 export type { AiSignalStrategy, SignalsBrowseTab };
 export { parseAiSignalStrategy, parseSignalsBrowseTab } from "@/lib/signals-browse-tabs";
 
-const AI_STRATEGY_META: Record<
-  Exclude<AiSignalStrategy, "all">,
-  { title: string; subtitle: string; emptyHint: string; timeframe?: string }
-> = {
-  "super-scalping": {
-    title: "Super Scalping",
-    subtitle: "5m ICT — sweep, CHoCH, FVG retest",
-    emptyHint: "Setups appear after every 5m close.",
-    timeframe: "5m",
-  },
-  scalping: {
-    title: "Scalping",
-    subtitle: "15m cloud rejection + CHoCH",
-    emptyHint: "Setups appear after every 15m close.",
-    timeframe: "15m",
-  },
-  swing: {
-    title: "Swing",
-    subtitle: "1h setups confirmed by AI",
-    emptyHint: "Setups appear after every 1h close.",
-    timeframe: "1h",
-  },
-};
-
 const BBMA_SESSION = {
   title: "BBMA",
   subtitle: "XAU H1 — Direct MT5 EA, no AI filter",
@@ -140,10 +116,9 @@ export async function SignalsBrowse({
   const isAllTab = tab === "all";
   const isAiTab = tab === "ai";
   const isAiStrategy = isAiTab;
-  // "all" strategies within AI Signal has no timeframe filter — only a
-  // specific strategy (super-scalping/scalping/swing) narrows it.
+  // "all" strategies within AI Signal has no timeframe filter; Swing narrows it.
   const aiStrategyTimeframe =
-    isAiStrategy && strategy !== "all" ? AI_STRATEGY_META[strategy].timeframe : undefined;
+    isAiStrategy && strategy === "swing" ? "1h" : undefined;
 
   const [allPage, aiPage] = await Promise.all([
     isAllTab
@@ -210,7 +185,7 @@ export async function SignalsBrowse({
               <p className="mx-auto mt-1.5 max-w-sm text-sm text-slate">
                 <T>{strategy === "all"
                   ? "New setups will display here as AI confirms valid market conditions."
-                  : AI_STRATEGY_META[strategy].emptyHint}</T>
+                  : "Setups appear after every 1h close."}</T>
               </p>
             </div>
           )}

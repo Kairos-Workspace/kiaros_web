@@ -65,7 +65,7 @@ describe("getSignals", () => {
     await getSignals(5);
     const [url, options] = fetchFn.mock.calls[0];
     expect(url).toBe(
-      "https://abc.supabase.co/rest/v1/signals?select=*&order=created_at.desc&limit=5&shadow=is.false&timeframe=neq.floor",
+      "https://abc.supabase.co/rest/v1/signals?select=*&order=created_at.desc&limit=5&shadow=is.false&timeframe=neq.floor&timeframe=neq.1m&timeframe=neq.5m&timeframe=neq.15m",
     );
     expect(options.headers.apikey).toBe("anon-key");
     expect(options.headers.Authorization).toBe("Bearer anon-key");
@@ -77,7 +77,7 @@ describe("getSignals", () => {
     await getSignals(10, undefined, "15m");
     const [url] = fetchFn.mock.calls[0];
     expect(url).toBe(
-      "https://abc.supabase.co/rest/v1/signals?select=*&timeframe=eq.15m&order=created_at.desc&limit=10&shadow=is.false&timeframe=neq.floor",
+      "https://abc.supabase.co/rest/v1/signals?select=*&timeframe=eq.15m&order=created_at.desc&limit=10&shadow=is.false&timeframe=neq.floor&timeframe=neq.1m&timeframe=neq.5m&timeframe=neq.15m",
     );
   });
 
@@ -120,6 +120,9 @@ describe("getSignals", () => {
     await getSignals(10);
     const [url] = fetchFn.mock.calls[0];
     expect(url).not.toContain("timeframe=eq.");
+    expect(url).toContain("timeframe=neq.1m");
+    expect(url).toContain("timeframe=neq.5m");
+    expect(url).toContain("timeframe=neq.15m");
   });
 
   it("keeps the expired status instead of treating it as open", async () => {
@@ -220,6 +223,9 @@ describe("getClosedOutcomeSignals", () => {
     expect(url).toContain("tp1_hit,tp2_hit");
     expect(url).toContain("order=closed_at.desc.nullslast");
     expect(url).not.toContain("timeframe=eq.");
+    expect(url).toContain("timeframe=neq.1m");
+    expect(url).toContain("timeframe=neq.5m");
+    expect(url).toContain("timeframe=neq.15m");
   });
 
   it("applies the current tab timeframe filter", async () => {
@@ -227,6 +233,7 @@ describe("getClosedOutcomeSignals", () => {
     await getClosedOutcomeSignals(undefined, "15m");
     const [url] = fetchFn.mock.calls[0];
     expect(url).toContain("timeframe=eq.15m");
+    expect(url).toContain("timeframe=neq.15m");
     expect(url).toContain("status.in.(tp_hit,tp3_hit,sl_hit)");
   });
 

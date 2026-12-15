@@ -8,7 +8,6 @@ import { requireAdminPage } from "@/lib/admin-guard";
 import { getStats } from "@/lib/signals";
 import {
   getEngineStatus,
-  getXauScanStatus,
   listUsers,
   serviceRoleToken,
 } from "@/lib/supabase/admin";
@@ -27,11 +26,10 @@ export default async function AdminOverview() {
   const { t } = await getTranslations();
 
   const token = serviceRoleToken();
-  const [users, stats, engineStatus, xauScanStatus] = await Promise.all([
+  const [users, stats, engineStatus] = await Promise.all([
     listUsers(),
     getStats(token),
     getEngineStatus(),
-    getXauScanStatus(),
   ]);
 
   const engine = engineStatus
@@ -39,14 +37,6 @@ export default async function AdminOverview() {
         isHealthy: engineStatus.isHealthy,
         label: engineStatus.isHealthy ? "Engine Active" : "Engine Stale",
         detail: t("Last run {minutes} min ago.", { minutes: engineStatus.ageMinutes ?? "—" }),
-      }
-    : { isHealthy: false, label: "Unknown", detail: "No heartbeat logged yet." };
-
-  const xauScalper = xauScanStatus
-    ? {
-        isHealthy: xauScanStatus.isHealthy,
-        label: xauScanStatus.isHealthy ? "XAU Radar Active" : "XAU Radar Stale",
-        detail: t("Last scan {minutes} min ago.", { minutes: xauScanStatus.ageMinutes ?? "—" }),
       }
     : { isHealthy: false, label: "Unknown", detail: "No heartbeat logged yet." };
 
@@ -79,7 +69,7 @@ export default async function AdminOverview() {
       </div>
 
       {/* 2. System Health Telemetry Banner */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 font-mono">
+      <div className="grid gap-3 sm:grid-cols-2 font-mono">
         {/* Core Engine Status */}
         <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-xs">
           <div className="flex items-center justify-between">
@@ -103,31 +93,8 @@ export default async function AdminOverview() {
           <p className="mt-2 text-xs text-zinc-600"><T>{engine.detail}</T></p>
         </div>
 
-        {/* XAU Scalper Radar */}
-        <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-              <T>{"XAU Scalper Scanner"}</T> </span>
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                xauScalper.isHealthy
-                  ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                  : "bg-rose-50 text-rose-800 border border-rose-200"
-              }`}
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  xauScalper.isHealthy ? "bg-emerald-600 animate-pulse" : "bg-rose-600"
-                }`}
-              />
-              <T>{xauScalper.label}</T>
-            </span>
-          </div>
-          <p className="mt-2 text-xs text-zinc-600"><T>{xauScalper.detail}</T></p>
-        </div>
-
         {/* Database & Cloudflare R2 */}
-        <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-xs sm:col-span-2 lg:col-span-1">
+        <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">
               <T>{"Remote Database"}</T> </span>

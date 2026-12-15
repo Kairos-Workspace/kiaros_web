@@ -190,20 +190,15 @@ class TradingSession:
 
 
 # Sessions the main engine scans, in order, every run.
-# scalp = 15m cloud rejection + CHoCH; swing = 1h MSNR (Malaysian body-zone
-# S/R, pinned). super_scalp (5m ict_fvg) was pulled 2026-09-06 -- see
+# swing = 1h MSNR (Malaysian body-zone S/R, pinned). Scalping (15m
+# cloud_mss) is paused; super_scalp (5m ict_fvg) was pulled 2026-09-06 -- see
 # docs/ict-fvg-backtest-results.md: not profitable on any confirmation tier over
 # 8.96 years (net -1.253R/trade, t=-137.94), including the best-case subset
 # (choch_fvg retest only), so there is nothing here worth tuning further without
-# a different edge. Moved to AUXILIARY_SESSIONS below so already-open 5m
-# signals still settle correctly; re-add here once a replacement 5m
-# strategy is designed and backtested. SMC is the same shape as BBMA: an
-# MT5 EA publishes into timeframe=smc with no AI gate.
+# a different edge. Paused scalping sessions stay in AUXILIARY_SESSIONS so
+# already-open signals still settle correctly. SMC is the same shape as BBMA:
+# an MT5 EA publishes into timeframe=smc with no AI gate.
 TRADING_SESSIONS = (
-    TradingSession(
-        name="scalp", timeframe="15m", max_open_days=2,
-        confluence_timeframe=None, strategy="cloud_mss",
-    ),
     TradingSession(
         name="swing", timeframe="1h", max_open_days=14,
         confluence_timeframe="4h", strategy="msnr",
@@ -218,14 +213,16 @@ TRADING_SESSIONS = (
 # an unregistered timeframe silently inherited the 1h swing's 14-day expiry.
 AUXILIARY_SESSIONS = (
     TradingSession(
+        name="scalp", timeframe="15m", max_open_days=2,
+        confluence_timeframe=None, strategy="cloud_mss",
+    ),
+    TradingSession(
         name="super_scalp", timeframe="5m", max_open_days=1,
         confluence_timeframe="15m", strategy="ict_fvg",
     ),
     TradingSession(
-        # signals/xau_scan.py's own scan_once() short-circuits before ever
-        # calling detect_setup -- see the guard there and
-        # docs/ict-fvg-backtest-results.md. Kept here (not deleted) so any
-        # already-open 1m signal still settles with the right expiry.
+        # Kept for outcome tracking; the XAU scan workflow and entrypoint are
+        # disabled so no new 1m scalping signals are generated.
         name="xau_scalp", timeframe="1m", max_open_days=1, max_open_hours=4,
         strategy="ict_fvg",
     ),
