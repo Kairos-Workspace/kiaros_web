@@ -94,6 +94,7 @@ describe("getSignals", () => {
     await getSignals(10, undefined, undefined, "bbma");
     const [url] = fetchFn.mock.calls[0];
     expect(url).toContain("timeframe.eq.bbma");
+    expect(url).toContain("timeframe.eq.bbma_m15");
     expect(url).toContain("indicators->>source.eq.mt5_ea");
   });
 
@@ -109,6 +110,7 @@ describe("getSignals", () => {
     await getSignals(10, undefined, undefined, "ai");
     const [url] = fetchFn.mock.calls[0];
     expect(url).toContain("timeframe=neq.bbma");
+    expect(url).toContain("timeframe=neq.bbma_m15");
     expect(url).toContain("timeframe=neq.smc");
     expect(url).toContain("indicators->>source.neq.mt5_ea");
   });

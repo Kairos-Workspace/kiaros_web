@@ -30,9 +30,11 @@ def test_smc_timeframe_does_not_collide_with_swing():
 def test_broker_interval_maps_synthetic_lanes_to_real_ohlc():
     assert broker_interval("smc") == "1h"
     assert broker_interval("bbma") == "1h"
+    assert broker_interval("bbma_m15") == "15m"
     assert broker_interval("floor") == "15m"
     assert broker_interval("1h") == "1h"
     assert broker_interval("15m") == "15m"
+    assert TIMEFRAME_MINUTES["bbma_m15"] == 15
 
 
 def test_broker_interval_resolves_confluence_source():

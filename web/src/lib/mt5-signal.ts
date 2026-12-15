@@ -3,18 +3,28 @@
 
 export const MT5_LIVE_SYMBOLS = new Set(["XAUUSD"]);
 /** Lane id for the signals page tab — not a candle interval. */
-export const MT5_LIVE_TIMEFRAMES = new Set(["bbma", "smc"]);
+export const MT5_LIVE_TIMEFRAMES = new Set(["bbma", "bbma_m15", "smc"]);
 export const MT5_LIVE_STRATEGIES = new Set([
   "bbma_reentry",
   "bbma_extreme",
   "ict_smc",
 ]);
 
+/** BBMA strategies may publish on H1 (`bbma`) or M15 (`bbma_m15`) lanes. */
+const BBMA_LANES = new Set(["bbma", "bbma_m15"]);
+
 const STRATEGY_LANE: Record<string, string> = {
   bbma_reentry: "bbma",
   bbma_extreme: "bbma",
   ict_smc: "smc",
 };
+
+function strategyMatchesLane(strategy: string, timeframe: string): boolean {
+  if (strategy === "bbma_reentry" || strategy === "bbma_extreme") {
+    return BBMA_LANES.has(timeframe);
+  }
+  return STRATEGY_LANE[strategy] === timeframe;
+}
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -195,7 +205,7 @@ export function parseMt5SignalBody(raw: unknown): Mt5SignalPayload | { error: st
       error: `indicators.strategy must be ${[...MT5_LIVE_STRATEGIES].join(" or ")}`,
     };
   }
-  if (STRATEGY_LANE[strategy] !== timeframe) {
+  if (!strategyMatchesLane(strategy, timeframe)) {
     return {
       error: `indicators.strategy ${strategy} does not match timeframe ${timeframe}`,
     };

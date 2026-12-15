@@ -12,6 +12,7 @@ export function formatPrice(value: number): string {
 /** Display label for stored timeframe / lane ids. */
 export function formatTimeframe(timeframe: string): string {
   if (timeframe === "bbma") return "BBMA";
+  if (timeframe === "bbma_m15") return "BBMA 15m";
   if (timeframe === "smc") return "SMC";
   if (timeframe === "floor") return "Floor";
   return timeframe;

@@ -134,17 +134,17 @@ const EXCLUDE_SHADOW = "&shadow=is.false";
 // Retired floor signals remain in storage for historical outcome tracking but
 // must stay out of every active strategy tab.
 const EXCLUDE_RETIRED_FLOOR = "&timeframe=neq.floor";
-// Taught BBMA live lane (EA). New rows use timeframe=bbma; early publishes
-// were 1h + indicators.source=mt5_ea — include both so the tab is complete.
+// Taught BBMA live lane (EA). H1=`bbma`, M15=`bbma_m15`; early publishes
+// were 1h + indicators.source=mt5_ea — include all so the tab is complete.
 const BBMA_LANE =
-  "&or=(timeframe.eq.bbma,and(timeframe.eq.1h,indicators->>source.eq.mt5_ea))";
+  "&or=(timeframe.eq.bbma,timeframe.eq.bbma_m15,and(timeframe.eq.1h,indicators->>source.eq.mt5_ea))";
 // Swing 1h must not list EA BBMA rows that still carry timeframe=1h.
 const EXCLUDE_BBMA_FROM_1H =
   "&or=(indicators->>source.is.null,indicators->>source.neq.mt5_ea)";
 // AI Signal lane: every SEA-LION-confirmed setup, across strategies —
-// excludes the raw, no-AI-gate EA feeds (BBMA timeframe=bbma, SMC
-// timeframe=smc, and leftover 1h rows tagged indicators.source=mt5_ea).
-const EXCLUDE_EA_LANES = `&timeframe=neq.bbma&timeframe=neq.smc${EXCLUDE_BBMA_FROM_1H}`;
+// excludes the raw, no-AI-gate EA feeds (BBMA H1/M15, SMC, leftover 1h mt5_ea).
+const EXCLUDE_EA_LANES =
+  `&timeframe=neq.bbma&timeframe=neq.bbma_m15&timeframe=neq.smc${EXCLUDE_BBMA_FROM_1H}`;
 // Confluence signals (timeframe=confluence) are Telegram + track-record
 // only in v1 -- no dashboard tab queries for them yet. See
 // docs/superpowers/specs/2026-08-14-strategy-confluence-signal-design.md.
