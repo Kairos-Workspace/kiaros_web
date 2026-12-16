@@ -23,7 +23,8 @@ describe("parseSignalsBrowseTab", () => {
 
   it("keeps coming-soon strategy ids so the page can open them", () => {
     expect(parseSignalsBrowseTab("ict")).toBe("ict");
-    expect(parseSignalsBrowseTab("supply-demand")).toBe("supply-demand");
+    expect(parseSignalsBrowseTab("sr")).toBe("sr");
+    expect(parseSignalsBrowseTab("supply-demand")).toBe("sr");
     expect(parseSignalsBrowseTab("crt")).toBe("crt");
     expect(parseSignalsBrowseTab("msnr")).toBe("msnr");
   });
@@ -35,8 +36,8 @@ describe("parseSignalsBrowseTab", () => {
 });
 
 describe("coming soon strategies", () => {
-  it("marks ICT, Supply Demand and CRT as coming soon but selectable", () => {
-    for (const id of ["ict", "supply-demand", "crt"] as const) {
+  it("marks ICT and CRT as coming soon but selectable", () => {
+    for (const id of ["ict", "crt"] as const) {
       const opt = SIGNAL_FILTER_OPTIONS.find((o) => o.id === id);
       expect(opt).toBeDefined();
       expect(opt?.comingSoon).toBe(true);
@@ -54,6 +55,13 @@ describe("coming soon strategies", () => {
 });
 
 describe("SIGNAL_FILTER_OPTIONS", () => {
+  it("lists S/R as a live EA strategy in place of Supply & Demand", () => {
+    const sr = SIGNAL_FILTER_OPTIONS.find((o) => o.id === "sr");
+    expect(sr?.label).toBe("S/R");
+    expect(sr?.comingSoon).toBeFalsy();
+    expect(SIGNAL_FILTER_OPTIONS.some((o) => o.id === "supply-demand")).toBe(false);
+  });
+
   it("lists MSNR as a live EA strategy", () => {
     const msnr = SIGNAL_FILTER_OPTIONS.find((o) => o.id === "msnr");
     expect(msnr).toBeDefined();

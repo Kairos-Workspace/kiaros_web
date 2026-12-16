@@ -145,9 +145,9 @@ const BBMA_LANE =
 const EXCLUDE_BBMA_FROM_1H =
   "&or=(indicators->>source.is.null,indicators->>source.neq.mt5_ea)";
 // AI Signal lane: every SEA-LION-confirmed setup, across strategies —
-// excludes the raw, no-AI-gate EA feeds (BBMA H1/M15/H4, SMC, MSNR, leftover 1h mt5_ea).
+// excludes the raw, no-AI-gate EA feeds (BBMA H1/M15/H4, SMC, MSNR, S/R limit, leftover 1h mt5_ea).
 const EXCLUDE_EA_LANES =
-  `&timeframe=neq.bbma&timeframe=neq.bbma_m15&timeframe=neq.bbma_h4&timeframe=neq.smc&timeframe=neq.msnr${EXCLUDE_BBMA_FROM_1H}`;
+  `&timeframe=neq.bbma&timeframe=neq.bbma_m15&timeframe=neq.bbma_h4&timeframe=neq.smc&timeframe=neq.msnr&timeframe=neq.sr_limit${EXCLUDE_BBMA_FROM_1H}`;
 // Confluence signals (timeframe=confluence) are Telegram + track-record
 // only in v1 -- no dashboard tab queries for them yet. See
 // docs/superpowers/specs/2026-08-14-strategy-confluence-signal-design.md.
