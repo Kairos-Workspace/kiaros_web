@@ -93,6 +93,17 @@ describe("parseMt5SignalBody", () => {
     expect(out.timeframe).toBe("bbma_m15");
     expect(out.indicators.strategy).toBe("bbma_reentry");
   });
+
+  it("accepts BBMA strategy on the H4 lane", () => {
+    const out = parseMt5SignalBody({
+      ...valid,
+      timeframe: "bbma_h4",
+      indicators: { strategy: "bbma_reentry", trigger: "csm", htf_bias: "up" },
+    });
+    expect("error" in out).toBe(false);
+    if ("error" in out) return;
+    expect(out.timeframe).toBe("bbma_h4");
+  });
 });
 
 describe("parseMt5ChartBody", () => {
