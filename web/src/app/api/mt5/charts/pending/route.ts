@@ -16,6 +16,7 @@ const PERIOD_MINUTES: Record<string, number> = {
   bbma: 60,
   bbma_m15: 15,
   bbma_h4: 240,
+  msnr: 60,
 };
 
 export async function GET(request: Request) {

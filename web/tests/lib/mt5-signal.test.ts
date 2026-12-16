@@ -104,6 +104,20 @@ describe("parseMt5SignalBody", () => {
     if ("error" in out) return;
     expect(out.timeframe).toBe("bbma_h4");
   });
+
+  it("accepts MSNR strategy on the msnr lane only", () => {
+    const msnr = {
+      ...valid,
+      timeframe: "msnr",
+      indicators: { strategy: "msnr", entry_mode: "rejection" },
+    };
+    const out = parseMt5SignalBody(msnr);
+    expect("error" in out).toBe(false);
+    if ("error" in out) return;
+    expect(out.timeframe).toBe("msnr");
+    expect(out.indicators.strategy).toBe("msnr");
+    expect("error" in parseMt5SignalBody({ ...msnr, timeframe: "smc" })).toBe(true);
+  });
 });
 
 describe("parseMt5ChartBody", () => {
