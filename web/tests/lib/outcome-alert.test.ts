@@ -1,6 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { formatOutcomeAlert } from "@/lib/outcome-alert";
+import {
+  formatOutcomeAlert,
+  sendTelegramMessage,
+  sendTelegramPhoto,
+} from "@/lib/outcome-alert";
 import type { SignalRow } from "@/lib/outcome-rules";
 
 function row(overrides: Partial<SignalRow> = {}): SignalRow {
@@ -31,5 +35,34 @@ describe("formatOutcomeAlert", () => {
     const text = formatOutcomeAlert(r, "sl_hit");
     expect(text).toContain("STOP LOSS");
     expect(text).toContain("<b>BTCUSDT</b>");
+  });
+});
+
+describe("signal Telegram sends go to the signals topic", () => {
+  const fetchMock = vi.fn(async () => new Response("{}", { status: 200 }));
+
+  beforeEach(() => {
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    fetchMock.mockClear();
+  });
+
+  const sentBody = () =>
+    JSON.parse((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+
+  it("defaults to topic 3 like the engine", async () => {
+    vi.stubEnv("TELEGRAM_TOPIC_ID", "");
+    await sendTelegramMessage("hi", "tok", "-100");
+    expect(sentBody()).toMatchObject({ chat_id: "-100", message_thread_id: 3 });
+  });
+
+  it("uses TELEGRAM_TOPIC_ID for photos when set", async () => {
+    vi.stubEnv("TELEGRAM_TOPIC_ID", "7");
+    await sendTelegramPhoto("https://x/p.png", "cap", "tok", "-100");
+    expect(sentBody()).toMatchObject({ photo: "https://x/p.png", message_thread_id: 7 });
   });
 });
