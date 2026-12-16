@@ -78,3 +78,10 @@ describe("ADMIN_SIGNAL_FILTER_OPTIONS", () => {
     expect(ADMIN_SIGNAL_FILTER_OPTIONS.map((option) => option.id)).not.toContain("super-scalping");
   });
 });
+
+describe("AI tab is retired (EA-only signals)", () => {
+  it("is not offered and ?tab=ai falls back to all", () => {
+    expect(SIGNAL_FILTER_OPTIONS.some((o) => o.id === "ai")).toBe(false);
+    expect(parseSignalsBrowseTab("ai")).toBe("all");
+  });
+});

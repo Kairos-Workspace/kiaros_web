@@ -82,13 +82,15 @@ All EAs share the same behaviour:
 
 ## AI lane off
 
-- `signals/models.py`: move the `swing` (1h MSNR) session from
-  `TRADING_SESSIONS` to `AUXILIARY_SESSIONS`, so open 1h signals still settle
-  and expire. Check that the engine run still does outcome tracking when no
-  trading sessions are left. The run must not exit before settling.
-- Site: remove the AI tab and its strategy pills in code (`HIDE_AI_SCANNER`
-  needs a Vercel env change that can't be made from here). Past AI signals
-  stay in All and in the track record.
+- Set `MARKET_SCANNER_ENABLED=false` in `engine.yml`. The engine then skips
+  symbol scans but still runs expiry, outcome tracking, chart backfill and
+  retention. `swing` stays in `TRADING_SESSIONS`: moving it would rewrite about
+  15 test files for the same result. `session-healthcheck.yml` gets the same
+  flag, and the healthcheck skips when it is set, so a deliberately silent 1h
+  session doesn't raise alerts.
+- Site: `HIDE_AI_SCANNER` now defaults to true in code, which hides the AI tab
+  and sends `?tab=ai` to All. Setting `NEXT_PUBLIC_HIDE_AI_SCANNER=false`
+  brings the tab back. Past AI signals stay in All and in the track record.
 - The `confluence` session needs 2+ engine strategies open at once, so it goes
   quiet. It stays registered so open rows settle.
 
@@ -107,7 +109,7 @@ the site went last, the site would reject the first signals.
 ## Testing
 
 - Python: lane timeframe and broker-interval tests (like `test_smc_session.py`),
-  plus a test that the engine settles signals with no trading sessions.
+  plus a test that the healthcheck skips when the scanner is disabled.
 - Web: `parseMt5SignalBody` accepts each strategy on its lane and rejects it on
   other lanes; tab URL filters; the AI tab is gone.
 - EA: MetaEditor compiles with 0 errors. The history pins on the VPS look
