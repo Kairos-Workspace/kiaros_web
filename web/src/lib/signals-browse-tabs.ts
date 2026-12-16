@@ -1,8 +1,8 @@
-export const COMING_SOON_TABS = ["ict", "supply-demand", "crt", "msnr"] as const;
+export const COMING_SOON_TABS = ["ict", "supply-demand", "crt"] as const;
 
 export type ComingSoonTab = (typeof COMING_SOON_TABS)[number];
 
-export type SignalsBrowseTab = "all" | "ai" | "bbma" | "smc" | ComingSoonTab;
+export type SignalsBrowseTab = "all" | "ai" | "bbma" | "smc" | "msnr" | ComingSoonTab;
 
 /** Sub-filter within the AI Signal tab — one strategy or every strategy. */
 export type AiSignalStrategy = "all" | "swing";
@@ -40,6 +40,7 @@ export function parseSignalsBrowseTab(tab: string | undefined): SignalsBrowseTab
   if (tab === "ai") return HIDE_AI_SCANNER ? "all" : "ai";
   if (tab === "bbma") return "bbma";
   if (tab === "smc") return "smc";
+  if (tab === "msnr") return "msnr";
   if (isComingSoonTab(tab)) return tab;
   return "all";
 }
@@ -65,7 +66,7 @@ const BASE_SIGNAL_FILTER_OPTIONS: SignalFilterOption[] = [
     comingSoon: true,
   },
   { id: "crt", label: "CRT", hint: "Coming Soon", code: "CRT", comingSoon: true },
-  { id: "msnr", label: "MSNR", hint: "Coming Soon", code: "MSNR", comingSoon: true },
+  { id: "msnr", label: "MSNR", hint: "XAU Live EA", code: "MSNR" },
 ];
 
 export const SIGNAL_FILTER_OPTIONS: SignalFilterOption[] = HIDE_AI_SCANNER
@@ -84,4 +85,5 @@ export const ADMIN_SIGNAL_FILTER_OPTIONS: SignalFilterOption[] = [
   { id: "swing", label: "Swing (1h)", hint: "AI-confirmed", code: "1H" },
   { id: "bbma", label: "BBMA", hint: "XAU live EA", code: "BBMA" },
   { id: "smc", label: "SMC", hint: "XAU live EA", code: "SMC" },
+  { id: "msnr", label: "MSNR", hint: "XAU live EA", code: "MSNR" },
 ];

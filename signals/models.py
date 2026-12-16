@@ -128,7 +128,7 @@ DEFAULT_SIGNAL_STRATEGY = "ema_cross"
 # finish outcome tracking without colliding with active strategy sessions.
 TIMEFRAME_MINUTES = {
     "1m": 1, "5m": 5, "15m": 15, "1h": 60, "floor": 15, "bbma": 60,
-    "bbma_m15": 15, "bbma_h4": 240,
+    "bbma_m15": 15, "bbma_h4": 240, "msnr": 60,
     "smc": 60,
 }
 
@@ -139,6 +139,7 @@ BROKER_INTERVAL = {
     "bbma": "1h",
     "bbma_m15": "15m",
     "bbma_h4": "4h",
+    "msnr": "1h",
     "smc": "1h",
     "floor": "15m",
 }
@@ -246,6 +247,12 @@ AUXILIARY_SESSIONS = (
     TradingSession(
         name="bbma_h4", timeframe="bbma_h4", max_open_days=30,
         strategy="bbma_reentry",
+    ),
+    # MSNR EA lane from KiarosMSNR.mq5 (H1, H4 bias, no AI gate). Its own
+    # timeframe so it never shares the engine's 1h swing (msnr + AI) stream.
+    TradingSession(
+        name="msnr_ea", timeframe="msnr", max_open_days=14,
+        strategy="msnr",
     ),
     # Taught SMC live lane from KiarosSMC.mq5 (no AI gate). H1 sweep +
     # CHoCH on XAUUSD, stored as timeframe=smc so it never shares Swing or BBMA.

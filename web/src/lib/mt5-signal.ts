@@ -1,13 +1,14 @@
-/** Validate + normalize payloads from the MT5 BBMA / SMC EAs → /api/mt5/signal
+/** Validate + normalize payloads from the MT5 BBMA / SMC / MSNR EAs → /api/mt5/signal
  * and chart screenshots → /api/mt5/chart. */
 
 export const MT5_LIVE_SYMBOLS = new Set(["XAUUSD"]);
 /** Lane id for the signals page tab — not a candle interval. */
-export const MT5_LIVE_TIMEFRAMES = new Set(["bbma", "bbma_m15", "bbma_h4", "smc"]);
+export const MT5_LIVE_TIMEFRAMES = new Set(["bbma", "bbma_m15", "bbma_h4", "smc", "msnr"]);
 export const MT5_LIVE_STRATEGIES = new Set([
   "bbma_reentry",
   "bbma_extreme",
   "ict_smc",
+  "msnr",
 ]);
 
 /** BBMA strategies may publish on H1 (`bbma`), M15 (`bbma_m15`) or H4 (`bbma_h4`) lanes. */
@@ -17,6 +18,7 @@ const STRATEGY_LANE: Record<string, string> = {
   bbma_reentry: "bbma",
   bbma_extreme: "bbma",
   ict_smc: "smc",
+  msnr: "msnr",
 };
 
 function strategyMatchesLane(strategy: string, timeframe: string): boolean {
@@ -215,7 +217,9 @@ export function parseMt5SignalBody(raw: unknown): Mt5SignalPayload | { error: st
   const defaultRationale =
     strategy === "ict_smc"
       ? "Taught SMC ict_smc (MT5 EA, live, no AI gate)"
-      : `Taught BBMA ${strategy} (MT5 EA, live, no AI gate)`;
+      : strategy === "msnr"
+        ? "MSNR body-zone S/R (MT5 EA, live, no AI gate)"
+        : `Taught BBMA ${strategy} (MT5 EA, live, no AI gate)`;
   const rationale =
     typeof body.rationale === "string" && body.rationale.trim()
       ? body.rationale.trim().slice(0, 2000)

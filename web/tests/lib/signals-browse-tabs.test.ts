@@ -35,8 +35,8 @@ describe("parseSignalsBrowseTab", () => {
 });
 
 describe("coming soon strategies", () => {
-  it("marks ICT, Supply Demand, CRT, and MSNR as coming soon but selectable", () => {
-    for (const id of ["ict", "supply-demand", "crt", "msnr"] as const) {
+  it("marks ICT, Supply Demand and CRT as coming soon but selectable", () => {
+    for (const id of ["ict", "supply-demand", "crt"] as const) {
       const opt = SIGNAL_FILTER_OPTIONS.find((o) => o.id === id);
       expect(opt).toBeDefined();
       expect(opt?.comingSoon).toBe(true);
@@ -47,12 +47,20 @@ describe("coming soon strategies", () => {
   it("identifies coming-soon tabs and looks up their labels", () => {
     expect(isComingSoonTab("ict")).toBe(true);
     expect(isComingSoonTab("smc")).toBe(false);
+    expect(isComingSoonTab("msnr")).toBe(false);
     expect(comingSoonFilterOption("crt")?.label).toBe("CRT");
     expect(comingSoonFilterOption("ai")).toBeUndefined();
   });
 });
 
 describe("SIGNAL_FILTER_OPTIONS", () => {
+  it("lists MSNR as a live EA strategy", () => {
+    const msnr = SIGNAL_FILTER_OPTIONS.find((o) => o.id === "msnr");
+    expect(msnr).toBeDefined();
+    expect(msnr?.comingSoon).toBeFalsy();
+    expect(msnr?.hint).toBe("XAU Live EA");
+  });
+
   it("lists SMC as a selectable strategy", () => {
     const smc = SIGNAL_FILTER_OPTIONS.find((o) => o.id === "smc");
     expect(smc).toBeDefined();
