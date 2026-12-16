@@ -16,6 +16,7 @@ export function formatTimeframe(timeframe: string): string {
   if (timeframe === "bbma_h4") return "BBMA 4h";
   if (timeframe === "msnr") return "MSNR";
   if (timeframe === "sr_limit") return "S/R Limit";
+  if (timeframe === "ict_fvg") return "ICT FVG";
   if (timeframe === "smc") return "SMC";
   if (timeframe === "floor") return "Floor";
   return timeframe;

@@ -116,6 +116,7 @@ describe("getSignals", () => {
     expect(url).toContain("timeframe=neq.smc");
     expect(url).toContain("timeframe=neq.msnr");
     expect(url).toContain("timeframe=neq.sr_limit");
+    expect(url).toContain("timeframe=neq.ict_fvg");
     expect(url).toContain("indicators->>source.neq.mt5_ea");
   });
 

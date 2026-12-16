@@ -128,7 +128,7 @@ DEFAULT_SIGNAL_STRATEGY = "ema_cross"
 # finish outcome tracking without colliding with active strategy sessions.
 TIMEFRAME_MINUTES = {
     "1m": 1, "5m": 5, "15m": 15, "1h": 60, "floor": 15, "bbma": 60,
-    "bbma_m15": 15, "bbma_h4": 240, "msnr": 60, "sr_limit": 60,
+    "bbma_m15": 15, "bbma_h4": 240, "msnr": 60, "sr_limit": 60, "ict_fvg": 60,
     "smc": 60,
 }
 
@@ -141,6 +141,7 @@ BROKER_INTERVAL = {
     "bbma_h4": "4h",
     "msnr": "1h",
     "sr_limit": "1h",
+    "ict_fvg": "1h",
     "smc": "1h",
     "floor": "15m",
 }
@@ -259,6 +260,12 @@ AUXILIARY_SESSIONS = (
     TradingSession(
         name="sr_limit_ea", timeframe="sr_limit", max_open_days=14,
         strategy="sr_limit",
+    ),
+    # ICT FVG EA lane from KiarosICTFVG.mq5 (H1 sweep + CHoCH + FVG retest,
+    # H4 bias). Distinct from the paused 1m/5m ict_fvg scalping sessions.
+    TradingSession(
+        name="ict_fvg_ea", timeframe="ict_fvg", max_open_days=14,
+        strategy="ict_fvg",
     ),
     # Taught SMC live lane from KiarosSMC.mq5 (no AI gate). H1 sweep +
     # CHoCH on XAUUSD, stored as timeframe=smc so it never shares Swing or BBMA.

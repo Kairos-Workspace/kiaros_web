@@ -131,6 +131,19 @@ describe("parseMt5SignalBody", () => {
     expect(out.timeframe).toBe("sr_limit");
     expect("error" in parseMt5SignalBody({ ...sr, timeframe: "msnr" })).toBe(true);
   });
+
+  it("accepts ICT FVG strategy on the ict_fvg lane only", () => {
+    const ict = {
+      ...valid,
+      timeframe: "ict_fvg",
+      indicators: { strategy: "ict_fvg", structure: "bullish_choch_fvg" },
+    };
+    const out = parseMt5SignalBody(ict);
+    expect("error" in out).toBe(false);
+    if ("error" in out) return;
+    expect(out.timeframe).toBe("ict_fvg");
+    expect("error" in parseMt5SignalBody({ ...ict, timeframe: "smc" })).toBe(true);
+  });
 });
 
 describe("parseMt5ChartBody", () => {

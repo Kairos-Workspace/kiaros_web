@@ -929,7 +929,7 @@ export type PendingSetupChart = {
   created_at: string;
 };
 
-const PENDING_CHART_TFS = ["1m", "5m", "15m", "1h", "bbma", "bbma_m15", "bbma_h4", "smc", "msnr", "sr_limit"] as const;
+const PENDING_CHART_TFS = ["1m", "5m", "15m", "1h", "bbma", "bbma_m15", "bbma_h4", "smc", "msnr", "sr_limit", "ict_fvg"] as const;
 const PENDING_CHART_MAX_AGE_HOURS = 48;
 
 export async function listPendingSetupCharts(

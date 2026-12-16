@@ -41,6 +41,8 @@ def test_broker_interval_maps_synthetic_lanes_to_real_ohlc():
     assert TIMEFRAME_MINUTES["msnr"] == 60
     assert broker_interval("sr_limit") == "1h"
     assert TIMEFRAME_MINUTES["sr_limit"] == 60
+    assert broker_interval("ict_fvg") == "1h"
+    assert TIMEFRAME_MINUTES["ict_fvg"] == 60
 
 
 def test_broker_interval_resolves_confluence_source():

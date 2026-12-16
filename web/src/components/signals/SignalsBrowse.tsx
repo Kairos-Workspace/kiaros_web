@@ -52,6 +52,14 @@ const SR_SESSION = {
   emptyHint: "New setups print when H1 bar closes from EA.",
 };
 
+const ICT_SESSION = {
+  title: "ICT FVG",
+  subtitle: "XAU H1 — Liquidity sweep + CHoCH + FVG retest, direct MT5 EA, no AI filter",
+  timeframe: "ict_fvg",
+  lane: "default" as SignalLane,
+  emptyHint: "New setups print when H1 bar closes from EA.",
+};
+
 function ComingSoonStrategy({
   label,
   hint,
@@ -229,6 +237,14 @@ export async function SignalsBrowse({
           timeframe={SR_SESSION.timeframe}
           lane={SR_SESSION.lane}
           emptyHint={SR_SESSION.emptyHint}
+        />
+      ) : tab === "ict" ? (
+        <SessionBlock
+          accessToken={accessToken}
+          title={ICT_SESSION.title}
+          timeframe={ICT_SESSION.timeframe}
+          lane={ICT_SESSION.lane}
+          emptyHint={ICT_SESSION.emptyHint}
         />
       ) : (
         <SessionBlock
