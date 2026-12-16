@@ -110,6 +110,13 @@ export function formatSignalAlert(opts: {
   ].join("\n");
 }
 
+/** Forum topic for signal posts. Matches the engine (engine.yml defaults
+ * TELEGRAM_TOPIC_ID to 3), so EA signals land in the same topic. */
+export function signalTopicId(): number {
+  const raw = process.env.TELEGRAM_TOPIC_ID?.trim() ?? "";
+  return /^\d+$/.test(raw) ? Number(raw) : 3;
+}
+
 export async function sendTelegramMessage(
   text: string,
   botToken: string,
@@ -118,7 +125,12 @@ export async function sendTelegramMessage(
   const response = await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: chatId, text, parse_mode: "HTML" }),
+    body: JSON.stringify({
+      chat_id: chatId,
+      message_thread_id: signalTopicId(),
+      text,
+      parse_mode: "HTML",
+    }),
   });
   if (!response.ok) {
     let detail = "";
@@ -148,6 +160,7 @@ export async function sendTelegramPhoto(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       chat_id: chatId,
+      message_thread_id: signalTopicId(),
       photo: photoUrl,
       caption: trimmed,
       parse_mode: "HTML",
