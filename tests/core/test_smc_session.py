@@ -35,6 +35,8 @@ def test_broker_interval_maps_synthetic_lanes_to_real_ohlc():
     assert broker_interval("1h") == "1h"
     assert broker_interval("15m") == "15m"
     assert TIMEFRAME_MINUTES["bbma_m15"] == 15
+    assert broker_interval("bbma_h4") == "4h"
+    assert TIMEFRAME_MINUTES["bbma_h4"] == 240
 
 
 def test_broker_interval_resolves_confluence_source():

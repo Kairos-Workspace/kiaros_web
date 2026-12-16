@@ -15,15 +15,15 @@
 //+------------------------------------------------------------------+
 #property strict
 #property copyright "Kiaros"
-#property version   "1.07"
+#property version   "1.08"
 
 input string AppSymbol       = "XAUUSD";
 input string SignalApiUrl    = "https://kairos-fx-ai.vercel.app/api/mt5/signal";
 input string ChartApiUrl     = "https://kairos-fx-ai.vercel.app/api/mt5/chart";
 input string WebhookSecret   = ""; // Set MT5_WEBHOOK_SECRET from Vercel in EA inputs.
-input ENUM_TIMEFRAMES SignalPeriod = PERIOD_H1;  // Entry TF (H1 or M15)
-input ENUM_TIMEFRAMES BiasPeriod   = PERIOD_H4;  // HTF bias (H4 with H1, or H1 with M15)
-input string LaneId          = "bbma"; // bbma (H1) or bbma_m15 (M15)
+input ENUM_TIMEFRAMES SignalPeriod = PERIOD_H1;  // Entry TF (H1, M15 or H4)
+input ENUM_TIMEFRAMES BiasPeriod   = PERIOD_H4;  // HTF bias (H4 with H1, H1 with M15, D1 with H4)
+input string LaneId          = "bbma"; // bbma (H1), bbma_m15 (M15) or bbma_h4 (H4)
 input bool   UploadChartShot = true;  // ChartScreenShot → site chart_url after publish
 input int    ChartWidth      = 1280;
 input int    ChartHeight     = 720;
@@ -654,9 +654,9 @@ int OnInit()
       Print("KiarosBBMA: set WebhookSecret in EA inputs before connecting.");
       return INIT_PARAMETERS_INCORRECT;
      }
-   if(LaneId != "bbma" && LaneId != "bbma_m15")
+   if(LaneId != "bbma" && LaneId != "bbma_m15" && LaneId != "bbma_h4")
      {
-      Print("KiarosBBMA: LaneId must be bbma or bbma_m15 (got ", LaneId, ")");
+      Print("KiarosBBMA: LaneId must be bbma, bbma_m15 or bbma_h4 (got ", LaneId, ")");
       return INIT_PARAMETERS_INCORRECT;
      }
 

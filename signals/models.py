@@ -128,7 +128,7 @@ DEFAULT_SIGNAL_STRATEGY = "ema_cross"
 # finish outcome tracking without colliding with active strategy sessions.
 TIMEFRAME_MINUTES = {
     "1m": 1, "5m": 5, "15m": 15, "1h": 60, "floor": 15, "bbma": 60,
-    "bbma_m15": 15,
+    "bbma_m15": 15, "bbma_h4": 240,
     "smc": 60,
 }
 
@@ -138,6 +138,7 @@ TIMEFRAME_MINUTES = {
 BROKER_INTERVAL = {
     "bbma": "1h",
     "bbma_m15": "15m",
+    "bbma_h4": "4h",
     "smc": "1h",
     "floor": "15m",
 }
@@ -239,6 +240,11 @@ AUXILIARY_SESSIONS = (
     # Taught BBMA M15 EA lane (bias H1). Distinct from scalp 15m/cloud_mss.
     TradingSession(
         name="bbma_m15", timeframe="bbma_m15", max_open_days=7,
+        strategy="bbma_reentry",
+    ),
+    # Taught BBMA H4 EA lane (bias D1). Longer holds, so a longer expiry.
+    TradingSession(
+        name="bbma_h4", timeframe="bbma_h4", max_open_days=30,
         strategy="bbma_reentry",
     ),
     # Taught SMC live lane from KiarosSMC.mq5 (no AI gate). H1 sweep +

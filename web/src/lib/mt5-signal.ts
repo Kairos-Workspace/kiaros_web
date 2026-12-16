@@ -3,15 +3,15 @@
 
 export const MT5_LIVE_SYMBOLS = new Set(["XAUUSD"]);
 /** Lane id for the signals page tab — not a candle interval. */
-export const MT5_LIVE_TIMEFRAMES = new Set(["bbma", "bbma_m15", "smc"]);
+export const MT5_LIVE_TIMEFRAMES = new Set(["bbma", "bbma_m15", "bbma_h4", "smc"]);
 export const MT5_LIVE_STRATEGIES = new Set([
   "bbma_reentry",
   "bbma_extreme",
   "ict_smc",
 ]);
 
-/** BBMA strategies may publish on H1 (`bbma`) or M15 (`bbma_m15`) lanes. */
-const BBMA_LANES = new Set(["bbma", "bbma_m15"]);
+/** BBMA strategies may publish on H1 (`bbma`), M15 (`bbma_m15`) or H4 (`bbma_h4`) lanes. */
+const BBMA_LANES = new Set(["bbma", "bbma_m15", "bbma_h4"]);
 
 const STRATEGY_LANE: Record<string, string> = {
   bbma_reentry: "bbma",
