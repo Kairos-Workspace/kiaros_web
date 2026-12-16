@@ -30,9 +30,11 @@ export function comingSoonFilterOption(
   return SIGNAL_FILTER_OPTIONS.find((o) => o.id === tab);
 }
 
+// The AI scan lane is off (EA-only signals since 2026-12-16). Set
+// NEXT_PUBLIC_HIDE_AI_SCANNER=false to bring the tab back for old signals.
 export const HIDE_AI_SCANNER =
-  process.env.NEXT_PUBLIC_HIDE_AI_SCANNER === "true" ||
-  process.env.HIDE_AI_SCANNER === "true";
+  (process.env.NEXT_PUBLIC_HIDE_AI_SCANNER ?? process.env.HIDE_AI_SCANNER ?? "true") !==
+  "false";
 
 export function parseSignalsBrowseTab(tab: string | undefined): SignalsBrowseTab {
   if (tab === "ai") return HIDE_AI_SCANNER ? "all" : "ai";

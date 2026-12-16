@@ -28,6 +28,9 @@ jobs:
           SEALION_API_KEY1: ${{ secrets.SEALION_API_KEY1 }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          # EA-only signals (2026-12-16): no AI scans; the engine still settles
+          # open signals. See docs/superpowers/specs/2026-12-16-ea-strategy-lanes-design.md
+          MARKET_SCANNER_ENABLED: "false"
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           # Deliberately separate from TELEGRAM_CHANNEL_ID (the public signals
           # channel) — set this to a private chat/channel id so ops alerts

@@ -18,6 +18,11 @@ from signals.clients.telegram import send_message
 
 def main() -> int:
     cfg = load_config()
+    if not getattr(cfg, "market_scanner_enabled", True):
+        # The AI scan sessions are switched off on purpose (EA-only signals),
+        # so a silent session is expected, not a crash.
+        print("Market scanner disabled - session healthcheck skipped.")
+        return 0
     results = check_session_health(cfg.supabase_url, cfg.supabase_service_key)
     for r in results:
         status = "silent" if r.silent else f"last event {r.last_event_at}"
