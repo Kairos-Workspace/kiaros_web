@@ -36,8 +36,8 @@ describe("parseSignalsBrowseTab", () => {
 });
 
 describe("coming soon strategies", () => {
-  it("marks ICT and CRT as coming soon but selectable", () => {
-    for (const id of ["ict", "crt"] as const) {
+  it("marks CRT as coming soon but selectable", () => {
+    for (const id of ["crt"] as const) {
       const opt = SIGNAL_FILTER_OPTIONS.find((o) => o.id === id);
       expect(opt).toBeDefined();
       expect(opt?.comingSoon).toBe(true);
@@ -46,7 +46,8 @@ describe("coming soon strategies", () => {
   });
 
   it("identifies coming-soon tabs and looks up their labels", () => {
-    expect(isComingSoonTab("ict")).toBe(true);
+    expect(isComingSoonTab("ict")).toBe(false);
+    expect(isComingSoonTab("crt")).toBe(true);
     expect(isComingSoonTab("smc")).toBe(false);
     expect(isComingSoonTab("msnr")).toBe(false);
     expect(comingSoonFilterOption("crt")?.label).toBe("CRT");
@@ -60,6 +61,12 @@ describe("SIGNAL_FILTER_OPTIONS", () => {
     expect(sr?.label).toBe("S/R");
     expect(sr?.comingSoon).toBeFalsy();
     expect(SIGNAL_FILTER_OPTIONS.some((o) => o.id === "supply-demand")).toBe(false);
+  });
+
+  it("lists ICT as a live EA strategy", () => {
+    const ict = SIGNAL_FILTER_OPTIONS.find((o) => o.id === "ict");
+    expect(ict?.comingSoon).toBeFalsy();
+    expect(ict?.hint).toBe("XAU Live EA");
   });
 
   it("lists MSNR as a live EA strategy", () => {

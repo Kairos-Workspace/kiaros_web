@@ -1,15 +1,16 @@
-/** Validate + normalize payloads from the MT5 BBMA / SMC / MSNR / S/R limit EAs → /api/mt5/signal
+/** Validate + normalize payloads from the MT5 BBMA / SMC / MSNR / S/R limit / ICT FVG EAs → /api/mt5/signal
  * and chart screenshots → /api/mt5/chart. */
 
 export const MT5_LIVE_SYMBOLS = new Set(["XAUUSD"]);
 /** Lane id for the signals page tab — not a candle interval. */
-export const MT5_LIVE_TIMEFRAMES = new Set(["bbma", "bbma_m15", "bbma_h4", "smc", "msnr", "sr_limit"]);
+export const MT5_LIVE_TIMEFRAMES = new Set(["bbma", "bbma_m15", "bbma_h4", "smc", "msnr", "sr_limit", "ict_fvg"]);
 export const MT5_LIVE_STRATEGIES = new Set([
   "bbma_reentry",
   "bbma_extreme",
   "ict_smc",
   "msnr",
   "sr_limit",
+  "ict_fvg",
 ]);
 
 /** BBMA strategies may publish on H1 (`bbma`), M15 (`bbma_m15`) or H4 (`bbma_h4`) lanes. */
@@ -21,6 +22,7 @@ const STRATEGY_LANE: Record<string, string> = {
   ict_smc: "smc",
   msnr: "msnr",
   sr_limit: "sr_limit",
+  ict_fvg: "ict_fvg",
 };
 
 function strategyMatchesLane(strategy: string, timeframe: string): boolean {
@@ -223,7 +225,9 @@ export function parseMt5SignalBody(raw: unknown): Mt5SignalPayload | { error: st
         ? "MSNR body-zone S/R (MT5 EA, live, no AI gate)"
         : strategy === "sr_limit"
           ? "S/R limit at zone edge (MT5 EA, live, no AI gate)"
-          : `Taught BBMA ${strategy} (MT5 EA, live, no AI gate)`;
+          : strategy === "ict_fvg"
+            ? "ICT sweep + CHoCH + FVG retest (MT5 EA, live, no AI gate)"
+            : `Taught BBMA ${strategy} (MT5 EA, live, no AI gate)`;
   const rationale =
     typeof body.rationale === "string" && body.rationale.trim()
       ? body.rationale.trim().slice(0, 2000)
