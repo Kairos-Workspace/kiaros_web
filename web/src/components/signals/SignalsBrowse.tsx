@@ -44,6 +44,14 @@ const MSNR_SESSION = {
   emptyHint: "New setups print when H1 bar closes from EA.",
 };
 
+const SR_SESSION = {
+  title: "S/R Limit",
+  subtitle: "XAU H1 — Support/resistance zone-edge entries, direct MT5 EA, no AI filter",
+  timeframe: "sr_limit",
+  lane: "default" as SignalLane,
+  emptyHint: "New setups print when H1 bar closes from EA.",
+};
+
 function ComingSoonStrategy({
   label,
   hint,
@@ -213,6 +221,14 @@ export async function SignalsBrowse({
           timeframe={MSNR_SESSION.timeframe}
           lane={MSNR_SESSION.lane}
           emptyHint={MSNR_SESSION.emptyHint}
+        />
+      ) : tab === "sr" ? (
+        <SessionBlock
+          accessToken={accessToken}
+          title={SR_SESSION.title}
+          timeframe={SR_SESSION.timeframe}
+          lane={SR_SESSION.lane}
+          emptyHint={SR_SESSION.emptyHint}
         />
       ) : (
         <SessionBlock

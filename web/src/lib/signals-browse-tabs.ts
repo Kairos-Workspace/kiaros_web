@@ -1,8 +1,8 @@
-export const COMING_SOON_TABS = ["ict", "supply-demand", "crt"] as const;
+export const COMING_SOON_TABS = ["ict", "crt"] as const;
 
 export type ComingSoonTab = (typeof COMING_SOON_TABS)[number];
 
-export type SignalsBrowseTab = "all" | "ai" | "bbma" | "smc" | "msnr" | ComingSoonTab;
+export type SignalsBrowseTab = "all" | "ai" | "bbma" | "smc" | "msnr" | "sr" | ComingSoonTab;
 
 /** Sub-filter within the AI Signal tab — one strategy or every strategy. */
 export type AiSignalStrategy = "all" | "swing";
@@ -41,6 +41,8 @@ export function parseSignalsBrowseTab(tab: string | undefined): SignalsBrowseTab
   if (tab === "bbma") return "bbma";
   if (tab === "smc") return "smc";
   if (tab === "msnr") return "msnr";
+  // "supply-demand" was the coming-soon placeholder this tab replaced.
+  if (tab === "sr" || tab === "supply-demand") return "sr";
   if (isComingSoonTab(tab)) return tab;
   return "all";
 }
@@ -58,13 +60,7 @@ const BASE_SIGNAL_FILTER_OPTIONS: SignalFilterOption[] = [
   { id: "bbma", label: "BBMA", hint: "XAU Live EA", code: "BBMA" },
   { id: "ict", label: "ICT", hint: "Coming Soon", code: "ICT", comingSoon: true },
   { id: "smc", label: "SMC", hint: "XAU Live EA", code: "SMC" },
-  {
-    id: "supply-demand",
-    label: "Supply & Demand",
-    hint: "Coming Soon",
-    code: "S/D",
-    comingSoon: true,
-  },
+  { id: "sr", label: "S/R", hint: "XAU Live EA", code: "S/R" },
   { id: "crt", label: "CRT", hint: "Coming Soon", code: "CRT", comingSoon: true },
   { id: "msnr", label: "MSNR", hint: "XAU Live EA", code: "MSNR" },
 ];
@@ -86,4 +82,5 @@ export const ADMIN_SIGNAL_FILTER_OPTIONS: SignalFilterOption[] = [
   { id: "bbma", label: "BBMA", hint: "XAU live EA", code: "BBMA" },
   { id: "smc", label: "SMC", hint: "XAU live EA", code: "SMC" },
   { id: "msnr", label: "MSNR", hint: "XAU live EA", code: "MSNR" },
+  { id: "sr", label: "S/R Limit", hint: "XAU live EA", code: "S/R" },
 ];

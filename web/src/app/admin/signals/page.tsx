@@ -33,7 +33,8 @@ type SignalsTab =
   | "swing"
   | "bbma"
   | "smc"
-  | "msnr";
+  | "msnr"
+  | "sr";
 
 function parseTab(tab: string | undefined): SignalsTab {
   if (tab === "llm") return "llm";
@@ -41,6 +42,7 @@ function parseTab(tab: string | undefined): SignalsTab {
   if (tab === "bbma") return "bbma";
   if (tab === "smc") return "smc";
   if (tab === "msnr") return "msnr";
+  if (tab === "sr") return "sr";
   return "all";
 }
 
@@ -61,7 +63,9 @@ export default async function AdminSignals({
         ? "bbma"
         : currentTab === "smc" || currentTab === "msnr"
           ? currentTab
-          : undefined;
+          : currentTab === "sr"
+            ? "sr_limit"
+            : undefined;
   const page = Math.max(1, parseInt(pageParam ?? "1", 10) || 1);
   const isLlmTab = currentTab === "llm";
 

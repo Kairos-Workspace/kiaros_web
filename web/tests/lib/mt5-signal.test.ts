@@ -118,6 +118,19 @@ describe("parseMt5SignalBody", () => {
     expect(out.indicators.strategy).toBe("msnr");
     expect("error" in parseMt5SignalBody({ ...msnr, timeframe: "smc" })).toBe(true);
   });
+
+  it("accepts S/R limit strategy on the sr_limit lane only", () => {
+    const sr = {
+      ...valid,
+      timeframe: "sr_limit",
+      indicators: { strategy: "sr_limit", entry_style: "limit" },
+    };
+    const out = parseMt5SignalBody(sr);
+    expect("error" in out).toBe(false);
+    if ("error" in out) return;
+    expect(out.timeframe).toBe("sr_limit");
+    expect("error" in parseMt5SignalBody({ ...sr, timeframe: "msnr" })).toBe(true);
+  });
 });
 
 describe("parseMt5ChartBody", () => {
