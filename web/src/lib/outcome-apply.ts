@@ -18,6 +18,7 @@ export type ApplyTickDeps = {
 };
 
 const ALERTABLE = new Set(["tp1_hit", "tp2_hit", "tp3_hit", "tp_hit", "sl_hit"]);
+const PHOTO_DEFERRED = new Set(["tp3_hit", "tp_hit", "sl_hit"]);
 
 export async function applyTickEvents(
   initialRow: SignalRow,
@@ -62,7 +63,13 @@ export async function applyTickEvents(
     row = { ...row, status: outcome };
     if (terminal) row = { ...row, closed_at: closedAt };
 
-    if (!freezeOnly && ALERTABLE.has(outcome) && deps.telegramBotToken && deps.telegramChannelId) {
+    if (
+      !freezeOnly &&
+      ALERTABLE.has(outcome) &&
+      !PHOTO_DEFERRED.has(outcome) &&
+      deps.telegramBotToken &&
+      deps.telegramChannelId
+    ) {
       try {
         await deps.sendTelegramMessage(
           formatOutcomeAlert(row, outcome),

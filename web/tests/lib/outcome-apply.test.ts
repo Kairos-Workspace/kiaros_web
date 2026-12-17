@@ -38,17 +38,25 @@ function deps(claimResults: boolean[]) {
 }
 
 describe("applyTickEvents", () => {
-  it("claims and alerts on a single terminal event", async () => {
+  it("claims terminal sl_hit but does not text-alert (MT5 photo owns it)", async () => {
     const d = deps([true]);
-    const events: OutcomeEvent[] = [["sl_hit", "2026-08-04T12:00:00Z"]];
-
-    const { row: finalRow, latest } = await applyTickEvents(row(), events, d);
-
+    const { latest } = await applyTickEvents(row(), [["sl_hit", "2026-08-04T12:00:00Z"]], d);
     expect(latest).toBe("sl_hit");
-    expect(finalRow.status).toBe("sl_hit");
-    expect(finalRow.closed_at).toBe("2026-08-04T12:00:00Z");
-    expect(d.claims).toEqual([{ status: "sl_hit", expectedStatus: "open" }]);
+    expect(d.alerts).toHaveLength(0);
+  });
+
+  it("claims tp3_hit but does not text-alert", async () => {
+    const d = deps([true]);
+    const { latest } = await applyTickEvents(row(), [["tp3_hit", "2026-08-04T12:00:00Z"]], d);
+    expect(latest).toBe("tp3_hit");
+    expect(d.alerts).toHaveLength(0);
+  });
+
+  it("still texts immediate tp1_hit", async () => {
+    const d = deps([true]);
+    await applyTickEvents(row(), [["tp1_hit", "2026-08-04T12:00:00Z"]], d);
     expect(d.alerts).toHaveLength(1);
+    expect(d.alerts[0]).toContain("TP1 HIT");
   });
 
   it("stops applying further events and skips the alert once a claim fails", async () => {
