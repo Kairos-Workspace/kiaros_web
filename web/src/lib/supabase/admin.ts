@@ -890,6 +890,8 @@ export type SignalAlertRow = {
   confidence: number;
   rationale: string;
   chart_url: string | null;
+  status: string | null;
+  outcome_chart_url?: string | null;
 };
 
 export async function getSignalAlertRow(
@@ -901,7 +903,7 @@ export async function getSignalAlertRow(
     const response = await fetch(
       `${cfg.url}/rest/v1/signals?id=eq.${encodeURIComponent(id)}` +
         `&select=id,symbol,timeframe,direction,entry,stop_loss,take_profit,` +
-        `take_profit_1,take_profit_2,take_profit_3,confidence,rationale,chart_url` +
+        `take_profit_1,take_profit_2,take_profit_3,confidence,rationale,chart_url,status,outcome_chart_url` +
         `&limit=1`,
       { headers: headers(cfg.serviceKey), ...READ_CACHE },
     );
@@ -967,6 +969,46 @@ export async function listPendingSetupCharts(
     );
     if (!response.ok) return null;
     const rows = (await response.json()) as PendingSetupChart[];
+    return Array.isArray(rows) ? rows : [];
+  } catch {
+    return null;
+  }
+}
+
+const PENDING_OUTCOME_STATUSES = ["tp3_hit", "tp_hit", "sl_hit"] as const;
+const PENDING_OUTCOME_MAX_AGE_HOURS = 72;
+
+export type PendingOutcomeChart = PendingSetupChart & {
+  status: string;
+  closed_at: string | null;
+};
+
+export async function listPendingOutcomeCharts(
+  symbol: string,
+  opts: { limit?: number } = {},
+): Promise<PendingOutcomeChart[] | null> {
+  const cfg = config();
+  if (!cfg) return null;
+  const canon = symbol.trim().toUpperCase();
+  if (!canon) return null;
+  const limit = Math.min(Math.max(opts.limit ?? 5, 1), 20);
+  const since = new Date(
+    Date.now() - PENDING_OUTCOME_MAX_AGE_HOURS * 60 * 60 * 1000,
+  ).toISOString();
+
+  try {
+    const response = await fetch(
+      `${cfg.url}/rest/v1/signals?symbol=eq.${encodeURIComponent(canon)}` +
+        `&outcome_chart_url=is.null&shadow=is.false` +
+        `&status=in.(${PENDING_OUTCOME_STATUSES.join(",")})` +
+        `&closed_at=gte.${encodeURIComponent(since)}` +
+        `&select=id,symbol,timeframe,direction,entry,stop_loss,take_profit,` +
+        `take_profit_2,take_profit_3,indicators,created_at,status,closed_at` +
+        `&order=closed_at.desc&limit=${limit}`,
+      { headers: headers(cfg.serviceKey), ...READ_CACHE },
+    );
+    if (!response.ok) return null;
+    const rows = (await response.json()) as PendingOutcomeChart[];
     return Array.isArray(rows) ? rows : [];
   } catch {
     return null;
