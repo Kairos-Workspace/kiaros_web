@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 
 import { buildChartAnnotations } from "@/lib/mt5-signal";
-import { listPendingSetupCharts } from "@/lib/supabase/admin";
+import {
+  listPendingOutcomeCharts,
+  listPendingSetupCharts,
+} from "@/lib/supabase/admin";
 import { authorizedBySecret } from "@/lib/webhook-guard";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +36,40 @@ export async function GET(request: Request) {
 
   if (!symbol) {
     return NextResponse.json({ error: "symbol required" }, { status: 400 });
+  }
+
+  const kind = (url.searchParams.get("kind") ?? "setup").trim().toLowerCase();
+
+  if (kind === "outcome") {
+    const rows = await listPendingOutcomeCharts(symbol, {
+      limit: Number.isFinite(limitRaw) ? limitRaw : 5,
+    });
+    if (rows === null) {
+      return NextResponse.json({ error: "Storage unavailable" }, { status: 503 });
+    }
+    const pending = rows.map((r) => {
+      const periodMinutes = PERIOD_MINUTES[r.timeframe] ?? null;
+      const annotations = buildChartAnnotations(r.indicators, {
+        periodMinutes,
+      });
+      return {
+        id: r.id,
+        kind: "outcome" as const,
+        symbol: r.symbol,
+        timeframe: r.timeframe,
+        direction: r.direction,
+        entry: r.entry,
+        stop_loss: r.stop_loss,
+        take_profit: r.take_profit,
+        take_profit_2: r.take_profit_2,
+        take_profit_3: r.take_profit_3,
+        period_minutes: periodMinutes,
+        status: r.status,
+        ...annotations,
+        created_at: r.created_at,
+      };
+    });
+    return NextResponse.json({ ok: true, pending });
   }
 
   const rows = await listPendingSetupCharts(symbol, {
