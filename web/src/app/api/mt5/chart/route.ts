@@ -3,9 +3,11 @@ import { NextResponse } from "next/server";
 import { tightFrameSetupPng } from "@/lib/mt5-chart-frame";
 import { parseMt5ChartBody } from "@/lib/mt5-signal";
 import {
+  formatOutcomeAlert,
   formatSignalAlert,
   sendTelegramPhoto,
 } from "@/lib/outcome-alert";
+import type { SignalRow } from "@/lib/outcome-rules";
 import {
   getSignalAlertRow,
   setSignalChartUrl,
@@ -71,9 +73,8 @@ export async function POST(request: Request) {
     );
   }
 
-  // First setup chart upload → Telegram photo (Python/BBMA defer text for gold).
   let telegram = false;
-  if (parsed.kind === "setup" && !patched.previousUrl) {
+  if (!patched.previousUrl) {
     const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim() ?? "";
     const chatId =
       (process.env.TELEGRAM_CHANNEL_ID || process.env.TELEGRAM_CHAT_ID)?.trim() ??
@@ -82,27 +83,50 @@ export async function POST(request: Request) {
       try {
         const row = await getSignalAlertRow(parsed.signalId);
         if (row) {
-          const tp1 = row.take_profit_1 ?? row.take_profit;
-          const tp2 = row.take_profit_2 ?? tp1;
-          const tp3 = row.take_profit_3 ?? tp2;
-          await sendTelegramPhoto(
-            url,
-            formatSignalAlert({
+          if (parsed.kind === "setup") {
+            const tp1 = row.take_profit_1 ?? row.take_profit;
+            const tp2 = row.take_profit_2 ?? tp1;
+            const tp3 = row.take_profit_3 ?? tp2;
+            await sendTelegramPhoto(
+              url,
+              formatSignalAlert({
+                symbol: row.symbol,
+                timeframe: row.timeframe,
+                direction: row.direction,
+                entry: row.entry,
+                stopLoss: row.stop_loss,
+                takeProfit: tp1,
+                takeProfit2: tp2,
+                takeProfit3: tp3,
+                confidence: row.confidence,
+                rationale: row.rationale,
+              }),
+              botToken,
+              chatId,
+            );
+            telegram = true;
+          } else if (parsed.kind === "outcome") {
+            const status = (row.status ?? "").trim() || "tp3_hit";
+            const signalRow: SignalRow = {
+              id: row.id,
               symbol: row.symbol,
-              timeframe: row.timeframe,
-              direction: row.direction,
+              direction: row.direction === "short" ? "short" : "long",
               entry: row.entry,
-              stopLoss: row.stop_loss,
-              takeProfit: tp1,
-              takeProfit2: tp2,
-              takeProfit3: tp3,
-              confidence: row.confidence,
-              rationale: row.rationale,
-            }),
-            botToken,
-            chatId,
-          );
-          telegram = true;
+              stop_loss: row.stop_loss,
+              take_profit: row.take_profit,
+              take_profit_1: row.take_profit_1,
+              take_profit_2: row.take_profit_2,
+              take_profit_3: row.take_profit_3,
+              status,
+            };
+            await sendTelegramPhoto(
+              url,
+              formatOutcomeAlert(signalRow, status),
+              botToken,
+              chatId,
+            );
+            telegram = true;
+          }
         }
       } catch (err) {
         console.error("[mt5/chart] telegram photo failed", err);
