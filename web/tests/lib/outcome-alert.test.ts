@@ -26,8 +26,27 @@ describe("formatOutcomeAlert", () => {
     expect(text).toContain("TAKE PROFIT");
     expect(text).toContain("<b>BTCUSDT</b>");
     expect(text).toContain("LONG");
-    expect(text).toContain("+10.00 pips");
-    expect(text).toContain("Entry  <code>100</code>  →  <code>110</code>");
+    expect(text).toContain("+10.00");
+    expect(text).toContain("Entry <code>100</code> → <code>110</code>");
+    expect(text).not.toContain("━━━━━━━━");
+  });
+
+  it("formats a long TP1 hit compactly", () => {
+    const text = formatOutcomeAlert(row({ take_profit_1: 110 }), "tp1_hit");
+    expect(text).toContain("TP1 HIT");
+    expect(text).toContain("BTCUSDT");
+    expect(text).toContain("LONG");
+    expect(text).toContain("Next: TP2");
+    expect(text).not.toContain("━━━━━━━━");
+  });
+
+  it("formats TP3 without next-hint", () => {
+    const text = formatOutcomeAlert(
+      row({ take_profit_3: 120, take_profit: 120 }),
+      "tp3_hit",
+    );
+    expect(text).toContain("TP3 HIT");
+    expect(text).not.toContain("Next:");
   });
 
   it("formats a short SL hit with a negative move", () => {
@@ -35,6 +54,7 @@ describe("formatOutcomeAlert", () => {
     const text = formatOutcomeAlert(r, "sl_hit");
     expect(text).toContain("STOP LOSS");
     expect(text).toContain("<b>BTCUSDT</b>");
+    expect(text).not.toContain("━━━━━━━━");
   });
 });
 

@@ -223,9 +223,12 @@ describe("formatSignalAlert", () => {
       confidence: 80,
       rationale: "Taught BBMA",
     });
-    expect(text).toContain("LONG SIGNAL");
-    expect(text).toContain("XAUUSD");
-    expect(text).toContain("move your stop to entry");
+    expect(text).toContain("LONG · XAUUSD · 1h");
+    expect(text).toContain("Entry");
+    expect(text).toContain("TP1");
+    expect(text).toContain("after TP1 move SL → entry");
     expect(text).toContain("Taught BBMA");
+    expect(text).not.toContain("LONG SIGNAL");
+    expect(text).not.toContain("████");
   });
 });

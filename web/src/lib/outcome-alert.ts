@@ -5,24 +5,18 @@
 import { escapeHtml } from "./format";
 import type { SignalRow } from "./outcome-rules";
 
-const DIVIDER = "━━━━━━━━━━━━━━━━━━━━";
-
 const OUTCOME_META: Record<string, [emoji: string, title: string, nextHint: string]> = {
   sl_hit: ["🛑", "STOP LOSS", ""],
-  tp1_hit: ["✅", "TP1 HIT", "Next target: TP2 🎯"],
-  tp2_hit: ["✅", "TP2 HIT", "Next target: TP3 🎯"],
-  tp3_hit: ["🏆", "TP3 HIT", "Final target reached 🎉"],
-  tp_hit: ["🏆", "TAKE PROFIT", "Target reached 🎉"],
+  tp1_hit: ["✅", "TP1 HIT", "next"],
+  tp2_hit: ["✅", "TP2 HIT", "next"],
+  tp3_hit: ["🏆", "TP3 HIT", ""],
+  tp_hit: ["🏆", "TAKE PROFIT", ""],
 };
 
 const esc = escapeHtml;
 
 function price(value: number): string {
   return `<code>${value}</code>`;
-}
-
-function directionArrow(direction: string): string {
-  return direction === "long" ? "▲" : "▼";
 }
 
 function directionDot(direction: string): string {
@@ -32,10 +26,6 @@ function directionDot(direction: string): string {
 export function formatOutcomeAlert(row: SignalRow, outcome: string): string {
   const entry = row.entry;
   const direction = row.direction;
-  const directionLabel = esc(direction.toUpperCase());
-  const symbol = esc(row.symbol);
-  const arrow = directionArrow(direction);
-  const dot = directionDot(direction);
   const [emoji, title, nextHint] =
     OUTCOME_META[outcome] ?? ["•", outcome.toUpperCase().replace(/_/g, " "), ""];
 
@@ -54,16 +44,16 @@ export function formatOutcomeAlert(row: SignalRow, outcome: string): string {
 
   let move = exitPrice - entry;
   if (direction === "short") move = -move;
-  const trend = move >= 0 ? "📈" : "📉";
+  const moveStr = `${move >= 0 ? "+" : ""}${move.toFixed(2)}`;
 
   const lines = [
-    `${emoji} <b>${title}</b>`,
-    DIVIDER,
-    `${dot} <b>${symbol}</b>  ·  <b>${arrow} ${directionLabel}</b>  ·  ` +
-      `${trend} <b>${move >= 0 ? "+" : ""}${move.toFixed(2)} pips</b>`,
+    `${emoji} <b>${title}</b> · <b>${esc(row.symbol)}</b> · <b>${esc(direction.toUpperCase())}</b>`,
+    `Entry ${price(entry)} → ${price(exitPrice)}  (${moveStr})`,
   ];
-  if (nextHint) lines.push("", `<i>${nextHint}</i>`);
-  lines.push("", `📍 <b>Exit</b>`, `Entry  ${price(entry)}  →  ${price(exitPrice)}`);
+  if (nextHint) {
+    if (outcome === "tp1_hit") lines.push(`<i>Next: TP2</i>`);
+    else if (outcome === "tp2_hit") lines.push(`<i>Next: TP3</i>`);
+  }
   return lines.join("\n");
 }
 
@@ -80,32 +70,15 @@ export function formatSignalAlert(opts: {
   confidence: number;
   rationale: string;
 }): string {
-  const direction = opts.direction.toUpperCase();
   const dot = directionDot(opts.direction);
   const risk = Math.abs(opts.entry - opts.stopLoss);
   const reward = Math.abs(opts.takeProfit3 - opts.entry);
   const rr = risk > 0 ? (reward / risk).toFixed(2) : "—";
-  const filled = Math.max(0, Math.min(10, Math.round(opts.confidence / 10)));
-  const bar = "█".repeat(filled) + "░".repeat(10 - filled);
   return [
-    `${dot} <b>${esc(direction)} SIGNAL</b>`,
-    DIVIDER,
-    `💹 <b>${esc(opts.symbol)}</b>  ·  <code>${esc(opts.timeframe)}</code>`,
-    "",
-    `🎯 <b>Confidence</b>  ${opts.confidence}%`,
-    bar,
-    "",
-    `📊 <b>Trade Setup</b>`,
-    `📍 Entry   ${price(opts.entry)}`,
-    `🛑 Stop    ${price(opts.stopLoss)}`,
-    `🎯 TP1     ${price(opts.takeProfit)}`,
-    `🎯 TP2     ${price(opts.takeProfit2)}`,
-    `🎯 TP3     ${price(opts.takeProfit3)}`,
-    `↩️ Once TP1 hits, <b>move your stop to entry</b>`,
-    "",
-    `⚖️ <b>Risk : Reward</b>  1 : ${rr}`,
-    "",
-    `🧠 <b>Analysis</b>`,
+    `${dot} ${esc(opts.direction.toUpperCase())} · ${esc(opts.symbol)} · ${esc(opts.timeframe)}`,
+    `Entry  ${price(opts.entry)} · SL  ${price(opts.stopLoss)}`,
+    `TP1 ${price(opts.takeProfit)} · TP2 ${price(opts.takeProfit2)} · TP3 ${price(opts.takeProfit3)}`,
+    `R:R 1 : ${rr} · after TP1 move SL → entry`,
     `<i>${esc(opts.rationale)}</i>`,
   ].join("\n");
 }
