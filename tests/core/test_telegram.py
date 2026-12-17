@@ -57,22 +57,22 @@ class FakeSession:
 def test_format_alert_contains_trade_details():
     text = format_alert(_signal())
     assert "🟢" in text                        # long = green
-    assert "LONG SIGNAL" in text
+    assert "LONG" in text
     assert "<b>BTCUSDT</b>" in text
     assert "1h" in text
     assert "<code>108240</code>" in text        # entry
     assert "<code>106900</code>" in text        # stop
     assert "<code>110920</code>" in text        # TP1
-    assert "Confidence</b>  80%" in text
-    assert "▰" in text and "▱" in text          # confidence bar
-    assert "Risk" in text and "Reward" in text  # R:R line
+    assert "R:R" in text
+    assert "after TP1 move SL → entry" in text
+    assert "━━━━━━━━" not in text
     assert "Looks good." in text
 
 
 def test_format_alert_short_uses_red_and_escapes_html():
     text = format_alert(_signal(direction="short", rationale="a<b>&c"))
     assert "🔴" in text                         # short = red
-    assert "SHORT SIGNAL" in text
+    assert "SHORT" in text
     assert "<b>BTCUSDT</b>" in text
     assert "a&lt;b&gt;&amp;c" in text           # rationale escaped
 
@@ -113,8 +113,10 @@ def test_format_outcome_alert_tp_hit_is_positive():
     text = format_outcome_alert(row, "tp1_hit")
     assert "TP1 HIT" in text
     assert "✅" in text
-    assert "🟢" in text                         # long
-    assert "+2.00 pips" in text
+    assert "BTCUSD" in text
+    assert "Next: TP2" in text
+    assert "━━━━━━━━" not in text
+    assert "(+2.00)" in text
     assert "<code>100</code>" in text and "<code>102</code>" in text
 
 
@@ -124,8 +126,8 @@ def test_format_outcome_alert_sl_hit_is_negative():
     text = format_outcome_alert(row, "sl_hit")
     assert "STOP LOSS" in text
     assert "🛑" in text
-    assert "🔴" in text                         # short
-    assert "-2.00 pips" in text                 # short stopped out 2.00 against
+    assert "SHORT" in text
+    assert "(-2.00)" in text                 # short stopped out 2.00 against
 
 
 def test_send_alert_posts_to_bot_api():
@@ -564,8 +566,8 @@ def test_signal_message_tells_the_follower_to_trail_to_breakeven():
     outcome_tracker settles trades that way. A follower who never moves the
     stop is not making the trade the track record reports, so the instruction
     has to travel with the signal."""
-    assert "move your stop to entry" in format_alert(_signal())
-    assert "move SL to entry" in format_caption(_signal())
+    assert "after TP1 move SL → entry" in format_alert(_signal())
+    assert "after TP1 move SL → entry" in format_caption(_signal())
 
 
 def test_telegram_send_includes_message_thread_id_when_topic_set():

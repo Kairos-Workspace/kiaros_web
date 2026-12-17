@@ -117,27 +117,16 @@ def format_alert(signal: Signal) -> str:
         if context:
             lane_block += f"<i>{context}</i>\n"
         lane_block += "\n"
-    return (
-        f"{badge}{dot} <b>{direction} SIGNAL</b>\n"
-        f"{lane_block}{_DIVIDER}\n"
-        f"💹 <b>{symbol}</b>  ·  <code>{timeframe}</code>\n"
-        f"\n"
-        f"🎯 <b>Confidence</b>  {signal.confidence}%\n"
-        f"{_confidence_bar(signal.confidence)}\n"
-        f"\n"
-        f"📊 <b>Trade Setup</b>\n"
-        f"📍 Entry   {_price(signal.entry)}\n"
-        f"🛑 Stop    {_price(signal.stop_loss)}\n"
-        f"🎯 TP1     {_price(signal.take_profit)}\n"
-        f"🎯 TP2     {_price(tp2)}\n"
-        f"🎯 TP3     {_price(tp3)}\n"
-        f"↩️ Once TP1 hits, <b>move your stop to entry</b>\n"
-        f"\n"
-        f"⚖️ <b>Risk : Reward</b>  {_risk_reward(signal.entry, signal.stop_loss, tp3)}\n"
-        f"\n"
-        f"🧠 <b>Analysis</b>\n"
+    body = (
+        f"{dot} <b>{direction}</b> · <b>{symbol}</b> · <code>{timeframe}</code>\n"
+        f"Entry  {_price(signal.entry)} · SL  {_price(signal.stop_loss)}\n"
+        f"TP1 {_price(signal.take_profit)} · TP2 {_price(tp2)} · "
+        f"TP3 {_price(tp3)}\n"
+        f"R:R {_risk_reward(signal.entry, signal.stop_loss, tp3)} · "
+        f"after TP1 move SL → entry\n"
         f"<i>{_esc(signal.rationale)}</i>"
     )
+    return f"{badge}{lane_block}{body}"
 
 
 def format_caption(signal: Signal) -> str:
@@ -156,15 +145,16 @@ def format_caption(signal: Signal) -> str:
         lane_block = f"🏷 <b>{_esc(lane)}</b>\n"
         if context:
             lane_block += f"<i>{context}</i>\n"
+    symbol = _esc(signal.symbol)
+    timeframe = _esc(signal.timeframe)
     return (
-        f"{badge}{dot} <b>{direction} SIGNAL</b>\n"
-        f"{lane_block}"
-        f"💹 <b>{_esc(signal.symbol)}</b> · <code>{_esc(signal.timeframe)}</code>\n"
-        f"🎯 Confidence {signal.confidence}%\n"
-        f"📍 Entry {_price(signal.entry)}  🛑 SL {_price(signal.stop_loss)}\n"
-        f"🎯 TP {_price(signal.take_profit)} / {_price(tp2)} / {_price(tp3)}\n"
-        f"↩️ TP1 hit → move SL to entry\n"
-        f"⚖️ R:R {_risk_reward(signal.entry, signal.stop_loss, tp3)}"
+        f"{badge}{lane_block}"
+        f"{dot} <b>{direction}</b> · <b>{symbol}</b> · <code>{timeframe}</code>\n"
+        f"Entry  {_price(signal.entry)} · SL  {_price(signal.stop_loss)}\n"
+        f"TP1 {_price(signal.take_profit)} · TP2 {_price(tp2)} · "
+        f"TP3 {_price(tp3)}\n"
+        f"R:R {_risk_reward(signal.entry, signal.stop_loss, tp3)} · "
+        f"after TP1 move SL → entry"
     )
 
 
@@ -361,10 +351,10 @@ def send_no_signal_alert(report: NoSignalReport, bot_token: str, chat_id: str,
 # emoji + title + optional "what's next" line, per outcome.
 _OUTCOME_META = {
     "sl_hit": ("🛑", "STOP LOSS", ""),
-    "tp1_hit": ("✅", "TP1 HIT", "Next target: TP2 🎯"),
-    "tp2_hit": ("✅", "TP2 HIT", "Next target: TP3 🎯"),
-    "tp3_hit": ("🏆", "TP3 HIT", "Final target reached 🎉"),
-    "tp_hit": ("🏆", "TAKE PROFIT", "Target reached 🎉"),
+    "tp1_hit": ("✅", "TP1 HIT", "next"),
+    "tp2_hit": ("✅", "TP2 HIT", "next"),
+    "tp3_hit": ("🏆", "TP3 HIT", ""),
+    "tp_hit": ("🏆", "TAKE PROFIT", ""),
 }
 
 
@@ -374,8 +364,6 @@ def format_outcome_alert(signal_row: dict, outcome: str) -> str:
     direction = signal_row["direction"]
     direction_label = _esc(direction.upper())
     symbol = _esc(signal_row["symbol"])
-    arrow = _direction_arrow(direction)
-    dot = _direction_dot(direction)
     emoji, title, next_hint = _OUTCOME_META.get(
         outcome, ("•", outcome.upper().replace("_", " "), ""),
     )
@@ -394,21 +382,17 @@ def format_outcome_alert(signal_row: dict, outcome: str) -> str:
     move = float(exit_price) - entry
     if direction == "short":
         move = -move
-    trend = "📈" if move >= 0 else "📉"
+    move_str = f"{move:+.2f}"
 
     lines = [
-        f"{emoji} <b>{title}</b>",
-        _DIVIDER,
-        f"{dot} <b>{symbol}</b>  ·  <b>{arrow} {direction_label}</b>  ·  "
-        f"{trend} <b>{move:+.2f} pips</b>",
+        f"{emoji} <b>{title}</b> · <b>{symbol}</b> · <b>{direction_label}</b>",
+        f"Entry {_price(entry)} → {_price(float(exit_price))}  ({move_str})",
     ]
     if next_hint:
-        lines.extend(["", f"<i>{next_hint}</i>"])
-    lines.extend([
-        "",
-        f"📍 <b>Exit</b>",
-        f"Entry  {_price(entry)}  →  {_price(float(exit_price))}",
-    ])
+        if outcome == "tp1_hit":
+            lines.append("<i>Next: TP2</i>")
+        elif outcome == "tp2_hit":
+            lines.append("<i>Next: TP3</i>")
     return "\n".join(lines)
 
 

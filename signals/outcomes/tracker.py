@@ -34,6 +34,22 @@ _TP_ORDER = ("tp1_hit", "tp2_hit", "tp3_hit")
 # (TP banked, later stop — we freeze the highest level reached as the win).
 _TERMINAL = frozenset({"tp3_hit", "sl_hit", "expired", "tp_hit"})
 
+_MT5_LIVE_TFS = frozenset({
+    "bbma", "bbma_m15", "bbma_h4", "smc", "msnr", "sr_limit", "ict_fvg",
+})
+
+
+def _uses_mt5_outcome_chart(row: dict) -> bool:
+    if str(row.get("symbol", "")).upper() == "XAUUSD":
+        return True
+    tf = str(row.get("timeframe", "")).lower()
+    if tf in _MT5_LIVE_TFS:
+        return True
+    indicators = row.get("indicators") or {}
+    if isinstance(indicators, dict) and indicators.get("source") == "mt5_ea":
+        return True
+    return False
+
 
 def fetch_interval_for_row(row: dict) -> str:
     """Broker interval for outcome candle fetches.
@@ -244,6 +260,8 @@ def _attach_and_store_chart(row: dict, outcome: str, window: list, cfg,
     any render/upload error), so this only needs to guard the URL PATCH.
     Returns the chart URL on success, None otherwise.
     """
+    if _uses_mt5_outcome_chart(row):
+        return None
     chart_url = attach_outcome_chart(
         row, outcome, window,
         supabase_url=cfg.supabase_url,
@@ -462,6 +480,8 @@ def backfill_missing_outcome_charts(cfg, session=None, limit=20) -> int:
 
     backfilled = 0
     for row in rows:
+        if _uses_mt5_outcome_chart(row):
+            continue
         symbol = row["symbol"]
         fetch_timeframe = fetch_interval_for_row(row)
         created_ms = datetime.fromisoformat(row["created_at"]).timestamp() * 1000

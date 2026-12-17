@@ -294,8 +294,8 @@ def test_format_outcome_alert_long_tp():
     assert "TAKE PROFIT" in text
     assert "<b>BTCUSDT</b>" in text
     assert "LONG" in text
-    assert "+10.00 pips" in text
-    assert "Entry  <code>100</code>  →  <code>110</code>" in text
+    assert "(+10.00)" in text
+    assert "Entry <code>100</code> → <code>110</code>" in text
 
 
 def test_format_outcome_alert_short_sl_is_negative():
@@ -304,7 +304,7 @@ def test_format_outcome_alert_short_sl_is_negative():
     assert "STOP LOSS" in text
     assert "<b>BTCUSDT</b>" in text
     assert "SHORT" in text
-    assert "-5.00 pips" in text
+    assert "(-5.00)" in text
 
 
 def test_track_fetches_candles_in_the_rows_own_timeframe(monkeypatch):
@@ -487,7 +487,7 @@ def test_backfill_confluence_row_missing_source_timeframe_falls_back_to_1h(
 
     assert intervals == ["1h"]
     out = capsys.readouterr().out
-    assert "XAUUSD" in out and "missing source_timeframe" in out
+    assert "BTCUSDT" in out and "missing source_timeframe" in out
 
 
 def test_backfill_missing_outcome_charts_uses_source_timeframe_for_confluence(monkeypatch):
@@ -675,7 +675,7 @@ def test_terminal_outcome_attaches_and_stores_chart_url(monkeypatch):
     created = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
     created_ms = int(datetime.fromisoformat(created).timestamp() * 1000)
 
-    row = {"id": "s1", "symbol": "XAUUSD", "timeframe": "5m",
+    row = {"id": "s1", "symbol": "BTCUSDT", "timeframe": "5m",
            "direction": "long", "entry": 100.0, "stop_loss": 98.0,
            "take_profit": 103.0, "take_profit_1": 101.0,
            "take_profit_2": 102.0, "take_profit_3": 103.0,
@@ -773,7 +773,7 @@ def test_apply_events_stops_and_skips_alert_when_claim_fails(monkeypatch):
 
 
 def _chart_backfill_row(**overrides):
-    row = {"id": "s1", "symbol": "XAUUSD", "timeframe": "5m",
+    row = {"id": "s1", "symbol": "BTCUSDT", "timeframe": "5m",
            "direction": "long", "entry": 100.0, "stop_loss": 98.0,
            "take_profit": 103.0, "status": "tp_hit",
            "created_at": "2026-08-04T10:00:00+00:00",
@@ -849,3 +849,15 @@ def test_backfill_missing_outcome_charts_continues_past_a_single_row_failure(mon
 
     assert count == 1
     assert stored == {"good": "http://x/good-outcome.png"}
+
+
+def test_attach_skips_xau_for_mt5_screenshot(monkeypatch):
+    called = []
+    monkeypatch.setattr(outcome_tracker, "attach_outcome_chart",
+                        lambda *a, **k: called.append(1) or "http://x")
+    url = outcome_tracker._attach_and_store_chart(
+        {"id": "1", "symbol": "XAUUSD", "timeframe": "smc"},
+        "tp3_hit", [], _BackfillCfg(),
+    )
+    assert url is None
+    assert called == []
