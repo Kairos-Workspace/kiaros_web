@@ -13,7 +13,7 @@
 //| WebRequest origin: https://kairos-fx-ai.vercel.app         |
 //+------------------------------------------------------------------+
 #property strict
-#property version   "1.30"
+#property version   "1.31"
 
 input string AppSymbol         = "XAUUSD";
 input string ApiUrl            = "https://kairos-fx-ai.vercel.app/api/mt5/tick";
@@ -26,7 +26,8 @@ input string WebhookSecret     = ""; // Set MT5_WEBHOOK_SECRET from Vercel in EA
 input int    MinIntervalMs     = 500;
 input double MinPriceMove      = 0.0;
 input int    BackfillBars      = 2000;  // closed M1 bars sent on init (chunked)
-input bool   UploadPendingCharts = false; // gold charts come from Python now
+input bool   UploadPendingCharts = false; // legacy setup poll (gold EAs self-upload)
+input bool   UploadOutcomeCharts = true;  // TP3/SL ChartScreenShot → Telegram
 input int    ChartPollSec      = 20;    // how often to ask for pending setups
 input int    ChartWidth        = 1280;  // terminal-style screenshot width
 input int    ChartHeight       = 720;
@@ -860,8 +861,11 @@ bool ProcessOnePending(const string block)
       return false;
      }
    string b64 = CharArrayToString(encoded, 0, WHOLE_ARRAY, CP_UTF8);
+   string kind = ExtractJsonString(block, "kind");
+   if(StringLen(kind) < 3) kind = "setup";
    string body = "{\"signal_id\":\"" + id +
-                 "\",\"kind\":\"setup\",\"tight_frame\":false,\"image_base64\":\"" + b64 + "\"}";
+                 "\",\"kind\":\"" + kind +
+                 "\",\"tight_frame\":false,\"image_base64\":\"" + b64 + "\"}";
    string resp = "";
    lastChartHttp = HttpPost(ChartUploadUrl, body, resp, 30000);
    if(lastChartHttp == 200)
@@ -878,37 +882,68 @@ bool ProcessOnePending(const string block)
 
 void MaybeUploadPendingCharts()
   {
-   if(!UploadPendingCharts) return;
+   if(!UploadPendingCharts && !UploadOutcomeCharts) return;
    if(StringLen(ChartPendingUrl) < 8 || StringLen(ChartUploadUrl) < 8) return;
    datetime now = TimeCurrent();
    if(lastChartPoll > 0 && (now - lastChartPoll) < ChartPollSec) return;
    lastChartPoll = now;
 
-   string url = ChartPendingUrl + "?symbol=" + AppSymbol + "&limit=3";
-   string resp = "";
-   int status = HttpGet(url, resp);
-   if(status != 200)
+   if(UploadOutcomeCharts)
      {
-      lastChartStatus = StringFormat("poll HTTP %d", status);
-      if(status == -1)
-         Print("KiarosTickPush: pending chart WebRequest err ", GetLastError());
-      return;
+      string url = ChartPendingUrl + "?symbol=" + AppSymbol + "&kind=outcome&limit=3";
+      string resp = "";
+      int status = HttpGet(url, resp);
+      if(status == 200)
+        {
+         int pos = 0;
+         int processed = 0;
+         while(processed < 3)
+           {
+            int idPos = StringFind(resp, "\"id\":\"", pos);
+            if(idPos < 0) break;
+            string block = ExtractJsonObjectFromId(resp, idPos);
+            if(StringLen(block) < 8) break;
+            ProcessOnePending(block);
+            processed++;
+            pos = idPos + StringLen(block);
+           }
+         if(processed == 0)
+            lastChartStatus = "no pending outcome";
+        }
+      else if(status == -1)
+         Print("KiarosTickPush: outcome pending WebRequest err ", GetLastError());
+      else
+         lastChartStatus = StringFormat("outcome poll HTTP %d", status);
      }
 
-   int pos = 0;
-   int processed = 0;
-   while(processed < 3)
+   if(UploadPendingCharts)
      {
-      int idPos = StringFind(resp, "\"id\":\"", pos);
-      if(idPos < 0) break;
-      string block = ExtractJsonObjectFromId(resp, idPos);
-      if(StringLen(block) < 8) break;
-      ProcessOnePending(block);
-      processed++;
-      pos = idPos + StringLen(block);
+      string url = ChartPendingUrl + "?symbol=" + AppSymbol + "&limit=3";
+      string resp = "";
+      int status = HttpGet(url, resp);
+      if(status != 200)
+        {
+         lastChartStatus = StringFormat("poll HTTP %d", status);
+         if(status == -1)
+            Print("KiarosTickPush: pending chart WebRequest err ", GetLastError());
+         return;
+        }
+
+      int pos = 0;
+      int processed = 0;
+      while(processed < 3)
+        {
+         int idPos = StringFind(resp, "\"id\":\"", pos);
+         if(idPos < 0) break;
+         string block = ExtractJsonObjectFromId(resp, idPos);
+         if(StringLen(block) < 8) break;
+         ProcessOnePending(block);
+         processed++;
+         pos = idPos + StringLen(block);
+        }
+      if(processed == 0)
+         lastChartStatus = "no pending";
      }
-   if(processed == 0)
-      lastChartStatus = "no pending";
   }
 
 int OnInit()
