@@ -3,14 +3,10 @@
 import { T } from "@/components/i18n/T";
 import { useTranslation } from "@/components/i18n/LanguageProvider";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { EconomicCalendarEvent } from "@/lib/economic-calendar";
 import { isEventReleased } from "@/lib/economic-calendar-utils";
-import {
-  predictEconomicEventAction,
-  deleteEconomicPredictionAction,
-} from "@/app/admin/actions";
 
 export function AdminEconomicCalendar({
   events,
@@ -22,8 +18,6 @@ export function AdminEconomicCalendar({
   const [dayFilter, setDayFilter] = useState<"all" | "today" | "tomorrow" | "this-week">("today");
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [predictingId, setPredictingId] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
 
   const filteredEvents = useMemo(() => {
     const list = events.filter((e) => {
@@ -55,14 +49,6 @@ export function AdminEconomicCalendar({
     const predicted = events.filter((e) => Boolean(e.prediction)).length;
     return { total, highs, predicted };
   }, [events]);
-
-  const handlePredictSubmit = (eventId: string, formData: FormData) => {
-    setPredictingId(eventId);
-    startTransition(async () => {
-      await predictEconomicEventAction(formData);
-      setPredictingId(null);
-    });
-  };
 
   return (
     <div className="w-full space-y-6">
@@ -210,7 +196,6 @@ export function AdminEconomicCalendar({
           </div>
         ) : (
           filteredEvents.map((evt, idx) => {
-            const isPredictingThis = isPending && predictingId === evt.id;
             const hasPrediction = Boolean(evt.prediction);
             const isExpanded = expandedId === evt.id;
             const isOut = isEventReleased(evt);
@@ -288,7 +273,6 @@ export function AdminEconomicCalendar({
 
                   {/* Right: Actions */}
                   <div className="flex flex-wrap items-center gap-2.5 lg:justify-end">
-                    {/* Prediction Status Badge */}
                     {hasPrediction ? (
                       <div className="flex items-center gap-2">
                         <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-1 font-mono text-xs font-bold text-emerald-900 border border-emerald-200">
@@ -308,73 +292,11 @@ export function AdminEconomicCalendar({
                         </button>
                       </div>
                     ) : null}
-
-                    {/* AI Predict Action Button */}
-                    <form
-                      action={(formData) => handlePredictSubmit(evt.id, formData)}
-                      className="inline-flex"
-                    >
-                      <input type="hidden" name="id" value={evt.id} />
-                      <input type="hidden" name="title" value={evt.event} />
-                      <input type="hidden" name="currency" value={evt.currency} />
-                      <input type="hidden" name="date" value={evt.rawDate} />
-                      <input type="hidden" name="forecast" value={evt.forecast} />
-                      <input type="hidden" name="previous" value={evt.previous} />
-                      <input type="hidden" name="actual" value={evt.actual || ""} />
-                      <input type="hidden" name="impact" value={evt.impact} />
-
-                      <button
-                        type="submit"
-                        disabled={isPending}
-                        className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 font-mono text-xs font-bold transition-all cursor-pointer ${
-                          hasPrediction
-                            ? "bg-zinc-100 text-zinc-800 hover:bg-zinc-200 border border-zinc-200"
-                            : "bg-zinc-950 text-white hover:bg-zinc-850 shadow-2xs"
-                        } disabled:opacity-50`}
-                      >
-                        {isPredictingThis ? (
-                          <>
-                            <span className="h-3 w-3 rounded-full border-2 border-current border-t-transparent animate-spin" />
-                            <span><T>{"Analyzing..."}</T></span>
-                          </>
-                        ) : hasPrediction ? (
-                          <span className="inline-flex items-center gap-1">
-                            <svg className="h-3.5 w-3.5 text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                            </svg>
-                            <T>{"Re-analyze"}</T>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5">
-                            <svg className="h-3.5 w-3.5 text-amber-400" viewBox="0 0 24 24" fill="currentColor">
-                              <path d="M12 2L14.4 8.6L21 11L14.4 13.4L12 20L9.6 13.4L3 11L9.6 8.6L12 2Z" />
-                            </svg>
-                            <T>{"Run AI Forecast"}</T>
-                          </span>
-                        )}
-                      </button>
-                    </form>
-
-                    {/* Delete Prediction */}
-                    {hasPrediction ? (
-                      <form action={deleteEconomicPredictionAction} className="inline-flex">
-                        <input type="hidden" name="id" value={evt.id} />
-                        <button
-                          type="submit"
-                          title={t("Delete Prediction")}
-                          className="rounded-xl border border-zinc-200 bg-white p-2 text-xs text-zinc-400 hover:text-rose-600 hover:border-rose-200 transition-colors cursor-pointer"
-                        >
-                          <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                        </button>
-                      </form>
-                    ) : null}
                   </div>
                 </div>
 
                 {/* Expanded AI Prediction Details Card */}
-                {hasPrediction && (isExpanded || isPredictingThis) ? (
+                {hasPrediction && isExpanded ? (
                   <div className="border-t border-zinc-100 bg-zinc-50/60 p-5 sm:p-6 rounded-b-2xl space-y-4 font-mono text-xs">
                     {/* Header Banner */}
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200 pb-3">

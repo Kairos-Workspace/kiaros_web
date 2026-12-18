@@ -67,7 +67,6 @@ def load_watcher_config() -> Config:
         raise SystemExit(
             "SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set")
     return Config(
-        sealion_api_key="",
         supabase_url=supabase_url,
         supabase_service_key=supabase_service_key,
         telegram_bot_token=os.environ.get("TELEGRAM_BOT_TOKEN", "").strip(),

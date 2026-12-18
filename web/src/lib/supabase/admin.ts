@@ -2,10 +2,6 @@
 // and the bot_settings table. Import only from server components/actions —
 // SUPABASE_SERVICE_ROLE_KEY must never reach the browser.
 
-import {
-  aiEventsFilterQuery,
-  type AiEventFilters,
-} from "@/lib/admin-ai-filters";
 import { parseEngineOutcomes } from "@/lib/admin-scans";
 import type { SignalRow } from "@/lib/outcome-rules";
 
@@ -60,6 +56,37 @@ export const SIGNAL_STRATEGIES = [
       "Trades the first breakout of a session's opening range (Asia/London/NY) in the range's own direction, gated on abnormal volume vs. that anchor's own history. Not yet backtested over long history — see docs/orb-rvol-backtest-results.md once available.",
   },
 ] as const;
+
+type AiEventTimeframeFilter = "5m" | "15m" | "1h";
+type AiEventKindFilter = "confirm" | "reject" | "no_setup";
+
+export type AiEventFilters = {
+  symbol?: string;
+  timeframe?: AiEventTimeframeFilter;
+  kind?: AiEventKindFilter;
+  since?: string;
+  until?: string;
+};
+
+function aiEventsFilterQuery(filters: AiEventFilters): string {
+  const parts: string[] = [];
+  if (filters.symbol) {
+    parts.push(`symbol=eq.${encodeURIComponent(filters.symbol)}`);
+  }
+  if (filters.timeframe) {
+    parts.push(`timeframe=eq.${encodeURIComponent(filters.timeframe)}`);
+  }
+  if (filters.kind) {
+    parts.push(`kind=eq.${encodeURIComponent(filters.kind)}`);
+  }
+  if (filters.since) {
+    parts.push(`created_at=gte.${encodeURIComponent(filters.since)}`);
+  }
+  if (filters.until) {
+    parts.push(`created_at=lte.${encodeURIComponent(filters.until)}`);
+  }
+  return parts.length ? `&${parts.join("&")}` : "";
+}
 
 export type AiEvent = {
   id: string;

@@ -242,12 +242,10 @@ export const SignalCard = memo(function SignalCard({
   signal,
   onSelect,
   adminSlot,
-  showLlmBadge = false,
 }: {
   signal: Signal;
   onSelect?: (signal: Signal) => void;
   adminSlot?: React.ReactNode;
-  showLlmBadge?: boolean;
 }) {
   const { t } = useTranslation();
   const isSlHit = signal.status === "sl_hit";
@@ -331,11 +329,6 @@ export const SignalCard = memo(function SignalCard({
           <span className="rounded-md bg-zinc-950/75 backdrop-blur-md px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-200 border border-white/10 shadow-2xs">
             {formatTimeframe(signal.timeframe)}
           </span>
-          {showLlmBadge && (
-            <span className="rounded-md bg-zinc-950/75 backdrop-blur-md border border-white/10 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider text-amber-300 shadow-2xs">
-              <T>{"Algo + LLM"}</T>
-            </span>
-          )}
         </div>
 
         <div className="absolute top-2.5 right-2.5 z-10">
@@ -570,7 +563,7 @@ function SignalDetailModal({
               <div className="flex items-center gap-2">
                 <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
                 <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-900">
-                  <T>{"Algo + LLM Dual-Engine Confidence"}</T></span>
+                  <T>{"Setup confidence"}</T></span>
               </div>
               <span className="text-xs text-zinc-500 mt-0.5 block">
                 <T>{"Quant model validation with real-time liquidity analysis"}</T></span>

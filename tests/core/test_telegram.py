@@ -157,7 +157,7 @@ def test_send_alert_raises_on_http_error():
 
 def _cfg(token="bot-token", chat="chat-42"):
     return Config(
-        sealion_api_key="k", supabase_url="https://abc.supabase.co",
+        supabase_url="https://abc.supabase.co",
         supabase_service_key="s", telegram_bot_token=token,
         telegram_channel_id=chat,
     )
@@ -433,10 +433,10 @@ def test_pipeline_never_pushes_no_signal_or_summary_alerts():
     import ast
     import inspect
 
-    from signals.pipeline import dedup, deliver, engine, market_data, scan
+    from signals.pipeline import dedup, deliver, engine, market_data
 
     called = set()
-    for module in (dedup, deliver, engine, market_data, scan):
+    for module in (dedup, deliver, engine, market_data):
         tree = ast.parse(inspect.getsource(module))
         called |= {
             node.func.id for node in ast.walk(tree)

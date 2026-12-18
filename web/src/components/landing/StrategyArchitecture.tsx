@@ -204,9 +204,9 @@ export function StrategyArchitecture() {
         {/* Section Header */}
         <div className="mx-auto max-w-3xl text-center">
           <h2 className="text-3xl font-black tracking-tight text-zinc-950 sm:text-4xl md:text-5xl">
-            <T>{"Algo + LLM Trading Strategies"}</T> </h2>
+            <T>{"MT5 EA Trading Strategies"}</T> </h2>
           <p className="mt-3 text-sm text-zinc-600 sm:text-base leading-relaxed">
-            <T>{"Sub-millisecond quantitative algorithms identify microstructure liquidity sweeps and volatility patterns, while our Large Language Model (LLM) validation layer verifies macroeconomic context to eliminate false breakouts."}</T> </p>
+            <T>{"Rule-based Expert Advisors on MetaTrader 5 detect liquidity sweeps, S/R zones, and volatility patterns on Gold — then publish precise entries and targets with no LLM gate."}</T> </p>
         </div>
 
         {/* Carousel: Multi-Card Slider with Elevated Center Focal Card */}

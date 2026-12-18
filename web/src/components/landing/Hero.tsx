@@ -27,12 +27,12 @@ export async function Hero() {
             <h1 className="hero-heading text-4xl font-black tracking-tight text-zinc-950 sm:text-5xl lg:text-6xl xl:text-7xl lg:leading-[1.08]">
               <span className="block"><T>{"Quant Algo Precision."}</T></span>
               <span className="block bg-gradient-to-r from-zinc-900 via-zinc-800 to-zinc-600 bg-clip-text text-transparent">
-                <T>{"LLM Neural Edge."}</T>
+                <T>{"Live MT5 Edge."}</T>
               </span>
             </h1>
 
             <p className="hero-description mt-5 max-w-xl text-base leading-relaxed text-zinc-600 sm:text-lg">
-              <T>{"Kiaros fuses quantitative algorithmic execution (Algo) with real-time Large Language Model (LLM) validation. We capture high-probability set up and volatility expansions across Gold (XAUUSD), Crypto, and Forex — verified by AI before reaching your terminal and Telegram."}</T> </p>
+              <T>{"Kiaros runs rule-based Expert Advisors on MT5 for Gold (XAUUSD) — BBMA, SMC, MSNR, S/R, and ICT FVG — and pushes precise entries, stops, and multi-target ladders straight to your terminal and Telegram."}</T> </p>
 
             {/* Primary CTA */}
             <div className="mt-8 flex flex-wrap items-center justify-center lg:justify-start gap-3.5">

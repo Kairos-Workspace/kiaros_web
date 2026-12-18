@@ -46,7 +46,7 @@ describe("formatOutcomeAlert", () => {
       "tp1_hit",
     );
     expect(text).toContain("<code>msnr</code>");
-    expect(text).toMatch(/TP1 HIT.*BTCUSDT.*msnr.*LONG/s);
+    expect(text).toMatch(/TP1 HIT[\s\S]*BTCUSDT[\s\S]*msnr[\s\S]*LONG/);
   });
 
   it("formats TP3 without next-hint", () => {

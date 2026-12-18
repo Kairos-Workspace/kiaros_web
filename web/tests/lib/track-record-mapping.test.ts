@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { toClosedTrade } from "./track-record";
+import { toClosedTrade } from "@/lib/track-record";
 
 describe("track-record.toClosedTrade mapping", () => {
   it("scores sl_hit as reached=0 even if tp timestamps are present", () => {

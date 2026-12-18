@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { requireAdminApi } from "@/lib/admin-api-guard";
 import {
   buildClosedSignalsPdf,
   buildClosedSignalsXlsx,
@@ -8,23 +9,9 @@ import {
   timeframeForTab,
 } from "@/lib/export-closed-signals";
 import { getClosedOutcomeSignals } from "@/lib/signals";
-import { isAdminEmail, serviceRoleToken } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
+import { serviceRoleToken } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
-
-async function requireAdminApi(): Promise<NextResponse | null> {
-  const supabase = await createClient();
-  const { data: { session } } = await supabase.auth.getSession();
-  const email = session?.user?.email;
-  if (!email) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  if (!isAdminEmail(email)) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-  return null;
-}
 
 export async function GET(request: Request) {
   const denied = await requireAdminApi();

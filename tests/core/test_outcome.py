@@ -136,8 +136,7 @@ def test_close_signal_raises_on_http_error():
 
 def _config(telegram=False):
     return Config(
-        sealion_api_key="sk-test",
-        supabase_url="https://abc.supabase.co",
+                supabase_url="https://abc.supabase.co",
         supabase_service_key="service-key",
         telegram_bot_token="bot-token" if telegram else "",
         telegram_channel_id="chat-id" if telegram else "",

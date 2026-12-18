@@ -3,10 +3,7 @@ import { T } from "@/components/i18n/T";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { SignalsBrowse } from "@/components/signals/SignalsBrowse";
 import { Notice } from "@/components/shared/Notice";
-import {
-  parseAiSignalStrategy,
-  parseSignalsBrowseTab,
-} from "@/lib/signals-browse-tabs";
+import { parseSignalsBrowseTab } from "@/lib/signals-browse-tabs";
 import { createClient } from "@/lib/supabase/server";
 
 export async function generateMetadata() {
@@ -34,10 +31,9 @@ export default async function Dashboard({
   const { data: { session } } = await supabase.auth.getSession();
   const user = session?.user ?? null;
   const accessToken = session?.access_token;
-  const { admin, tab, strategy, page: pageParam } = await searchParams;
+  const { admin, tab, page: pageParam } = await searchParams;
 
   const currentTab = parseSignalsBrowseTab(tab);
-  const currentStrategy = parseAiSignalStrategy(strategy);
   const page = Math.max(1, parseInt(pageParam ?? "1", 10) || 1);
 
   return (
@@ -61,7 +57,6 @@ export default async function Dashboard({
 
         <SignalsBrowse
           tab={currentTab}
-          strategy={currentStrategy}
           page={page}
           accessToken={accessToken}
           basePath="/dashboard"

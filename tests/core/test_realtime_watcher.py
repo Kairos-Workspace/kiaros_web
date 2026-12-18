@@ -11,8 +11,7 @@ from signals.config import Config
 
 def _cfg():
     return Config(
-        sealion_api_key="",
-        supabase_url="https://abc.supabase.co",
+                supabase_url="https://abc.supabase.co",
         supabase_service_key="service-key",
         telegram_bot_token="bot-token",
         telegram_channel_id="chat-id",

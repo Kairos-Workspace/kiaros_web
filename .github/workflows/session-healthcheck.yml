@@ -1,10 +1,6 @@
 name: Session healthcheck
 
-# Catches a session going silent (zero ai_events) the way 15m cloud_mss did
-# for 5 days straight before anyone noticed. Runs less often than the engine
-# itself — the default 3h lookback in signals/healthcheck.py needs room to
-# actually observe a gap, not just catch the engine between runs.
-#
+# Formerly watched AI scan silence (ai_events). EA-only now — script is a no-op.
 # Scheduled by cron-job.org → /api/cron/trigger-healthcheck (no GitHub cron).
 on:
   workflow_dispatch: {}
@@ -25,18 +21,8 @@ jobs:
       - name: Check session health
         run: python -m scripts.session_healthcheck
         env:
-          SEALION_API_KEY1: ${{ secrets.SEALION_API_KEY1 }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          # EA-only signals (2026-12-16): no AI scans; the engine still settles
-          # open signals. See docs/superpowers/specs/2026-12-16-ea-strategy-lanes-design.md
-          MARKET_SCANNER_ENABLED: "false"
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          # Deliberately separate from TELEGRAM_CHANNEL_ID (the public signals
-          # channel) — set this to a private chat/channel id so ops alerts
-          # never show up next to trade calls. Alerts are skipped (logged to
-          # the run output only) until this secret is set.
-          TELEGRAM_ALERTS_CHAT_ID: ${{ secrets.TELEGRAM_ALERTS_CHAT_ID }}
       - name: Notify Telegram on failure
         if: failure()
         env:

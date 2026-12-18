@@ -1,6 +1,5 @@
 import { T } from "@/components/i18n/T";
 import { SignalsGrid } from "@/components/dashboard/SignalsGrid";
-import { AiStrategyRail } from "@/components/signals/AiStrategyRail";
 import { Pagination } from "@/components/shared/Pagination";
 import { SignalsBrowseFilter } from "@/components/signals/SignalsBrowseFilter";
 import { SignalsSessionRail } from "@/components/signals/SignalsSessionRail";
@@ -11,18 +10,17 @@ import {
 } from "@/lib/signals";
 import {
   comingSoonFilterOption,
-  type AiSignalStrategy,
   type SignalsBrowseTab,
 } from "@/lib/signals-browse-tabs";
 
 const ALL_PAGE_SIZE = 20;
 
-export type { AiSignalStrategy, SignalsBrowseTab };
-export { parseAiSignalStrategy, parseSignalsBrowseTab } from "@/lib/signals-browse-tabs";
+export type { SignalsBrowseTab };
+export { parseSignalsBrowseTab } from "@/lib/signals-browse-tabs";
 
 const BBMA_SESSION = {
   title: "BBMA",
-  subtitle: "XAU H1 — Direct MT5 EA, no AI filter",
+  subtitle: "XAU H1 — Direct MT5 EA",
   timeframe: "bbma",
   lane: "bbma" as SignalLane,
   emptyHint: "New setups print when H1 bar closes from EA.",
@@ -30,7 +28,7 @@ const BBMA_SESSION = {
 
 const SMC_SESSION = {
   title: "SMC",
-  subtitle: "XAU H1 — Liquidity sweep + CHoCH, direct MT5 EA, no AI filter",
+  subtitle: "XAU H1 — Liquidity sweep + CHoCH, direct MT5 EA",
   timeframe: "smc",
   lane: "default" as SignalLane,
   emptyHint: "New setups print when H1 bar closes from EA.",
@@ -38,7 +36,7 @@ const SMC_SESSION = {
 
 const MSNR_SESSION = {
   title: "MSNR",
-  subtitle: "XAU H1 — Malaysian S/R body zones, direct MT5 EA, no AI filter",
+  subtitle: "XAU H1 — Malaysian S/R body zones, direct MT5 EA",
   timeframe: "msnr",
   lane: "default" as SignalLane,
   emptyHint: "New setups print when H1 bar closes from EA.",
@@ -46,7 +44,7 @@ const MSNR_SESSION = {
 
 const SR_SESSION = {
   title: "S/R Limit",
-  subtitle: "XAU H1 — Support/resistance zone-edge entries, direct MT5 EA, no AI filter",
+  subtitle: "XAU H1 — Support/resistance zone-edge entries, direct MT5 EA",
   timeframe: "sr_limit",
   lane: "default" as SignalLane,
   emptyHint: "New setups print when H1 bar closes from EA.",
@@ -54,7 +52,7 @@ const SR_SESSION = {
 
 const ICT_SESSION = {
   title: "ICT FVG",
-  subtitle: "XAU H1 — Liquidity sweep + CHoCH + FVG retest, direct MT5 EA, no AI filter",
+  subtitle: "XAU H1 — Liquidity sweep + CHoCH + FVG retest, direct MT5 EA",
   timeframe: "ict_fvg",
   lane: "default" as SignalLane,
   emptyHint: "New setups print when H1 bar closes from EA.",
@@ -123,14 +121,12 @@ async function SessionBlock({
 
 export async function SignalsBrowse({
   tab,
-  strategy = "all",
   page = 1,
   accessToken,
   basePath,
   hideFilter = false,
 }: {
   tab: SignalsBrowseTab;
-  strategy?: AiSignalStrategy;
   page?: number;
   accessToken?: string;
   basePath: string;
@@ -138,23 +134,10 @@ export async function SignalsBrowse({
 }) {
   const comingSoon = comingSoonFilterOption(tab);
   const isAllTab = tab === "all";
-  const isAiTab = tab === "ai";
-  const isAiStrategy = isAiTab;
-  // "all" strategies within AI Signal has no timeframe filter; Swing narrows it.
-  const aiStrategyTimeframe =
-    isAiStrategy && strategy === "swing" ? "1h" : undefined;
 
-  const [allPage, aiPage] = await Promise.all([
-    isAllTab
-      ? getSignalsPaginated(page, accessToken, undefined, ALL_PAGE_SIZE)
-      : null,
-    isAiStrategy
-      ? getSignalsPaginated(page, accessToken, aiStrategyTimeframe, ALL_PAGE_SIZE, "ai")
-      : null,
-  ]);
-
-  const aiPaginationParams: Record<string, string> =
-    strategy === "all" ? { tab: "ai" } : { tab: "ai", strategy };
+  const allPage = isAllTab
+    ? await getSignalsPaginated(page, accessToken, undefined, ALL_PAGE_SIZE)
+    : null;
 
   return (
     <div className="w-full space-y-8">
@@ -163,8 +146,6 @@ export async function SignalsBrowse({
       ) : (
         <SignalsBrowseFilter tab={tab} basePath={basePath} showLabel={false} compact />
       )}
-
-      {isAiTab ? <AiStrategyRail strategy={strategy} basePath={basePath} /> : null}
 
       {comingSoon ? (
         <ComingSoonStrategy label={comingSoon.label} hint={comingSoon.hint} />
@@ -186,31 +167,6 @@ export async function SignalsBrowse({
               <p className="text-sm font-semibold text-ink"><T>{"No signals available yet"}</T></p>
               <p className="mx-auto mt-1.5 max-w-sm text-sm text-slate">
                 <T>{"New trade setups will appear here as sessions activate."}</T></p>
-            </div>
-          )}
-        </section>
-      ) : isAiStrategy && aiPage ? (
-        <section className="space-y-5">
-          {aiPage.signals.length > 0 ? (
-            <>
-              <SignalsGrid signals={aiPage.signals} />
-              <Pagination
-                page={aiPage.page}
-                totalPages={aiPage.totalPages}
-                total={aiPage.total}
-                pageSize={aiPage.pageSize}
-                basePath={basePath}
-                extraParams={aiPaginationParams}
-              />
-            </>
-          ) : (
-            <div className="rounded-xl border border-dashed border-line bg-card px-6 py-14 text-center">
-              <p className="text-sm font-semibold text-ink"><T>{"No AI signals yet"}</T></p>
-              <p className="mx-auto mt-1.5 max-w-sm text-sm text-slate">
-                <T>{strategy === "all"
-                  ? "New setups will display here as AI confirms valid market conditions."
-                  : "Setups appear after every 1h close."}</T>
-              </p>
             </div>
           )}
         </section>

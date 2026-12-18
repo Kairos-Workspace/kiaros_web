@@ -25,18 +25,8 @@ def _subsection(title: str) -> str:
     return f"<b>{_esc(title)}</b>"
 
 
-def _direction_arrow(direction: str) -> str:
-    return "▲" if direction == "long" else "▼"
-
-
 def _direction_dot(direction: str) -> str:
     return "🟢" if direction == "long" else "🔴"
-
-
-def _confidence_bar(pct: int, segments: int = 10) -> str:
-    """A 10-segment ▰/▱ meter for the confidence percentage."""
-    filled = max(0, min(segments, round(pct / 100 * segments)))
-    return "▰" * filled + "▱" * (segments - filled)
 
 
 def _confluence_badge(signal: Signal) -> str:
@@ -93,46 +83,11 @@ def _risk_reward(entry: float, stop: float, target: float) -> str:
     return f"1 : {abs(target - entry) / risk:.1f}"
 
 
-def format_alert(signal: Signal) -> str:
-    """Telegram HTML-mode message for one confirmed signal.
-
-    Carries the breakeven instruction because the engine depends on it. Every
-    trade is scored as thirds booked at TP1/TP2/TP3 with the stop trailed to
-    entry once TP1 banks, and `outcome_tracker` settles live trades that way.
-    A follower who never moves the stop is not making the trade the public
-    track record reports, so this cannot live only in a methodology page.
-    """
-    direction = signal.direction.upper()
-    dot = _direction_dot(signal.direction)
-    symbol = _esc(signal.symbol)
-    timeframe = _esc(signal.timeframe)
-    tp2 = signal.take_profit_2 or signal.take_profit
-    tp3 = signal.take_profit_3 or signal.take_profit
-    badge = _confluence_badge(signal)
-    lane = _lane_badge(signal)
-    context = _lane_context_line(signal)
-    lane_block = ""
-    if lane:
-        lane_block = f"🏷 <b>{_esc(lane)}</b>\n"
-        if context:
-            lane_block += f"<i>{context}</i>\n"
-        lane_block += "\n"
-    body = (
-        f"{dot} <b>{direction}</b> · <b>{symbol}</b> · <code>{timeframe}</code>\n"
-        f"Entry  {_price(signal.entry)} · SL  {_price(signal.stop_loss)}\n"
-        f"TP1 {_price(signal.take_profit)} · TP2 {_price(tp2)} · "
-        f"TP3 {_price(tp3)}\n"
-        f"R:R {_risk_reward(signal.entry, signal.stop_loss, tp3)} · "
-        f"after TP1 move SL → entry\n"
-        f"<i>{_esc(signal.rationale)}</i>"
-    )
-    return f"{badge}{lane_block}{body}"
-
-
 def format_caption(signal: Signal) -> str:
     """Compact caption essentials for the chart photo (symbol, levels, R:R).
-    `send_alert` appends the AI analysis on top of this when it fits under the
-    caption limit, or sends it as a follow-up message when it doesn't."""
+    `send_alert` appends the AI analysis when it fits under the caption limit,
+    or sends it as a follow-up message when it doesn't.
+    """
     direction = signal.direction.upper()
     dot = _direction_dot(signal.direction)
     tp2 = signal.take_profit_2 or signal.take_profit
@@ -156,6 +111,11 @@ def format_caption(signal: Signal) -> str:
         f"R:R {_risk_reward(signal.entry, signal.stop_loss, tp3)} · "
         f"after TP1 move SL → entry"
     )
+
+
+def format_alert(signal: Signal) -> str:
+    """Text-only confirmed-signal alert (no chart). Includes rationale."""
+    return f"{format_caption(signal)}\n<i>{_esc(signal.rationale)}</i>"
 
 
 def send_photo(photo_url: str, caption: str, bot_token: str, chat_id: str,
@@ -348,13 +308,12 @@ def send_no_signal_alert(report: NoSignalReport, bot_token: str, chat_id: str,
                  session=session, topic_id=topic_id)
 
 
-# emoji + title + optional "what's next" line, per outcome.
 _OUTCOME_META = {
-    "sl_hit": ("🛑", "STOP LOSS", ""),
-    "tp1_hit": ("✅", "TP1 HIT", "next"),
-    "tp2_hit": ("✅", "TP2 HIT", "next"),
-    "tp3_hit": ("🏆", "TP3 HIT", ""),
-    "tp_hit": ("🏆", "TAKE PROFIT", ""),
+    "sl_hit": ("🛑", "STOP LOSS"),
+    "tp1_hit": ("✅", "TP1 HIT"),
+    "tp2_hit": ("✅", "TP2 HIT"),
+    "tp3_hit": ("🏆", "TP3 HIT"),
+    "tp_hit": ("🏆", "TAKE PROFIT"),
 }
 
 
@@ -364,8 +323,8 @@ def format_outcome_alert(signal_row: dict, outcome: str) -> str:
     direction = signal_row["direction"]
     direction_label = _esc(direction.upper())
     symbol = _esc(signal_row["symbol"])
-    emoji, title, next_hint = _OUTCOME_META.get(
-        outcome, ("•", outcome.upper().replace("_", " "), ""),
+    emoji, title = _OUTCOME_META.get(
+        outcome, ("•", outcome.upper().replace("_", " ")),
     )
 
     if outcome == "sl_hit":
@@ -396,11 +355,10 @@ def format_outcome_alert(signal_row: dict, outcome: str) -> str:
         head,
         f"Entry {_price(entry)} → {_price(float(exit_price))}  ({move_str})",
     ]
-    if next_hint:
-        if outcome == "tp1_hit":
-            lines.append("<i>Next: TP2</i>")
-        elif outcome == "tp2_hit":
-            lines.append("<i>Next: TP3</i>")
+    if outcome == "tp1_hit":
+        lines.append("<i>Next: TP2</i>")
+    elif outcome == "tp2_hit":
+        lines.append("<i>Next: TP3</i>")
     return "\n".join(lines)
 
 

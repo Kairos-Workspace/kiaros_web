@@ -2,11 +2,9 @@ import { getTranslations } from "@/lib/i18n/server";
 
 import { T } from "@/components/i18n/T";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import {
-  aiResponsesHrefForRun,
   countOutcomesByStatus,
   parseEngineOutcomes,
 } from "@/lib/admin-scans";
@@ -110,11 +108,6 @@ export default async function AdminScansPage({
                         {summary ? ` · ${summary}` : ""}
                       </p>
                     </div>
-                    <Link
-                      href={aiResponsesHrefForRun(run.finishedAt)}
-                      className="rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-slate hover:border-accent/40 hover:text-accent"
-                    >
-                      <T>{"AI responses"}</T> </Link>
                   </div>
 
                   <details className="group border-t border-line">
@@ -156,14 +149,6 @@ export default async function AdminScansPage({
                                   </p>
                                 ) : null}
                               </div>
-                              <Link
-                                href={aiResponsesHrefForRun(run.finishedAt, {
-                                  symbol: o.symbol,
-                                  timeframe: o.timeframe ?? undefined,
-                                })}
-                                className="shrink-0 text-xs font-semibold text-accent hover:underline"
-                              >
-                                <T>{"View AI"}</T> </Link>
                             </li>
                           ))}
                         </ul>

@@ -2,16 +2,12 @@
 
 import { DailyPnLCalendar } from "@/components/shared/DailyPnLCalendar";
 import type { DailyPnL } from "@/lib/signals";
-import type { BreakdownRow, ClosedTrade, EquityPoint, Summary } from "@/lib/track-record";
+import type { BreakdownRow, Summary } from "@/lib/track-record";
 
 export type TrackRecordTabsProps = {
   summary?: Summary;
-  equity?: EquityPoint[];
-  byStrategy?: BreakdownRow[];
   bySymbol?: BreakdownRow[];
-  byTimeframe?: BreakdownRow[];
   dailyPnL: DailyPnL[];
-  recent?: ClosedTrade[];
 };
 
 export function TrackRecordTabs({

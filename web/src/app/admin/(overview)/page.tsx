@@ -137,7 +137,7 @@ export default async function AdminOverview() {
             <p className="stat-tile-value">
               {stats.total > 0 ? `${stats.avgConfidence}%` : "—"}
             </p>
-            <p className="mt-2 text-xs text-zinc-500"><T>{"Algo + LLM Confluence"}</T></p>
+            <p className="mt-2 text-xs text-zinc-500"><T>{"EA lane confluence"}</T></p>
           </div>
 
           {/* Long / Short Ratio */}

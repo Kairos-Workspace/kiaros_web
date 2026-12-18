@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   dispatchEngineWorkflow,
   dispatchHealthcheckWorkflow,
-  dispatchXauScalperRestart,
 } from "@/lib/github-engine";
 
 describe("dispatchEngineWorkflow", () => {
@@ -42,38 +41,6 @@ describe("dispatchEngineWorkflow", () => {
     await dispatchEngineWorkflow({ due: ["5m", "15m"] });
     const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
     expect(body.inputs).toEqual({ sessions: "5m,15m" });
-  });
-});
-
-describe("dispatchXauScalperRestart", () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    delete process.env.GITHUB_DISPATCH_TOKEN;
-    delete process.env.GITHUB_REPO;
-  });
-
-  it("returns error when token is missing", async () => {
-    const result = await dispatchXauScalperRestart();
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.message).toContain("GITHUB_DISPATCH_TOKEN");
-    }
-  });
-
-  it("dispatches a run-xau-scalper repository_dispatch event on success", async () => {
-    process.env.GITHUB_DISPATCH_TOKEN = "ghp_test";
-    const fetchMock = vi.fn().mockResolvedValue({ status: 204, text: async () => "" });
-    vi.stubGlobal("fetch", fetchMock);
-
-    const result = await dispatchXauScalperRestart();
-    expect(result.ok).toBe(true);
-    expect(fetchMock).toHaveBeenCalledWith(
-      "https://api.github.com/repos/Kairos-Workspace/kiaros_web/dispatches",
-      expect.objectContaining({
-        method: "POST",
-        body: JSON.stringify({ event_type: "run-xau-scalper" }),
-      }),
-    );
   });
 });
 

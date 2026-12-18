@@ -5,7 +5,6 @@ const ENGINE_WORKFLOW_FILE = "engine.yml";
 
 export const REPO_EVENTS = {
   engine: "run-engine",
-  xauScalper: "run-xau-scalper",
   healthcheck: "run-session-healthcheck",
 } as const;
 
@@ -111,11 +110,6 @@ async function dispatchRepositoryEvent(eventType: string): Promise<DispatchResul
   return dispatchResult(response);
 }
 
-/** Restarts the XAU scalper — used by cron-job.org and the heartbeat watchdog. */
-export async function dispatchXauScalperRestart(): Promise<DispatchResult> {
-  return dispatchRepositoryEvent(REPO_EVENTS.xauScalper);
-}
-
 export async function dispatchHealthcheckWorkflow(): Promise<DispatchResult> {
   return dispatchRepositoryEvent(REPO_EVENTS.healthcheck);
 }
@@ -127,12 +121,6 @@ export const CRON_WORKFLOWS = [
     file: "engine.yml",
     label: "Signals engine",
     trigger: "/api/cron/trigger-engine",
-  },
-  {
-    key: "xau-scalper",
-    file: "xau-scalper.yml",
-    label: "XAUUSD 1m scalper",
-    trigger: "/api/cron/trigger-xau-scalper",
   },
   {
     key: "healthcheck",

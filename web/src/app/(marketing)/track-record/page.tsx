@@ -26,12 +26,8 @@ export default async function TrackRecordPage() {
       <div className="w-full flex-1 relative z-10">
         <TrackRecordTabs
           summary={tr.summary}
-          equity={tr.equity}
-          byStrategy={tr.byStrategy}
           bySymbol={tr.bySymbol}
-          byTimeframe={tr.byTimeframe}
           dailyPnL={dailyPnL}
-          recent={tr.recent}
         />
       </div>
     </main>

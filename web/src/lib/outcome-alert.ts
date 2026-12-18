@@ -1,16 +1,14 @@
-/** Ported from signals/telegram_client.py — the outcome (TP/SL hit) alert
- * only. Text-only: the photo-caption branch (send_photo) is never reached
- * from the realtime MT5 path, since outcome_chart_url is always null at the
- * moment of a live hit (see docs/plan — charts are backfilled separately). */
+/** Outcome (TP/SL hit) Telegram copy. Live hits may send text first;
+ * MT5 ChartScreenShot captions reuse the same formatter once the chart is up. */
 import { escapeHtml } from "./format";
 import type { SignalRow } from "./outcome-rules";
 
-const OUTCOME_META: Record<string, [emoji: string, title: string, nextHint: string]> = {
-  sl_hit: ["🛑", "STOP LOSS", ""],
-  tp1_hit: ["✅", "TP1 HIT", "next"],
-  tp2_hit: ["✅", "TP2 HIT", "next"],
-  tp3_hit: ["🏆", "TP3 HIT", ""],
-  tp_hit: ["🏆", "TAKE PROFIT", ""],
+const OUTCOME_META: Record<string, [emoji: string, title: string]> = {
+  sl_hit: ["🛑", "STOP LOSS"],
+  tp1_hit: ["✅", "TP1 HIT"],
+  tp2_hit: ["✅", "TP2 HIT"],
+  tp3_hit: ["🏆", "TP3 HIT"],
+  tp_hit: ["🏆", "TAKE PROFIT"],
 };
 
 const esc = escapeHtml;
@@ -26,8 +24,8 @@ function directionDot(direction: string): string {
 export function formatOutcomeAlert(row: SignalRow, outcome: string): string {
   const entry = row.entry;
   const direction = row.direction;
-  const [emoji, title, nextHint] =
-    OUTCOME_META[outcome] ?? ["•", outcome.toUpperCase().replace(/_/g, " "), ""];
+  const [emoji, title] =
+    OUTCOME_META[outcome] ?? ["•", outcome.toUpperCase().replace(/_/g, " ")];
 
   let exitPrice: number;
   if (outcome === "sl_hit") {
@@ -54,10 +52,8 @@ export function formatOutcomeAlert(row: SignalRow, outcome: string): string {
     head,
     `Entry ${price(entry)} → ${price(exitPrice)}  (${moveStr})`,
   ];
-  if (nextHint) {
-    if (outcome === "tp1_hit") lines.push(`<i>Next: TP2</i>`);
-    else if (outcome === "tp2_hit") lines.push(`<i>Next: TP3</i>`);
-  }
+  if (outcome === "tp1_hit") lines.push(`<i>Next: TP2</i>`);
+  else if (outcome === "tp2_hit") lines.push(`<i>Next: TP3</i>`);
   return lines.join("\n");
 }
 

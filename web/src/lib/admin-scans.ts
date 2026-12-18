@@ -47,29 +47,3 @@ export function countOutcomesByStatus(
   return counts;
 }
 
-/** Window around a run finish so AI responses can be correlated by time. */
-export function aiResponsesWindowForRun(finishedAt: string): {
-  since: string;
-  until: string;
-} {
-  const end = new Date(finishedAt);
-  if (Number.isNaN(end.getTime())) {
-    return { since: finishedAt, until: finishedAt };
-  }
-  const start = new Date(end.getTime() - 20 * 60 * 1000);
-  const until = new Date(end.getTime() + 2 * 60 * 1000);
-  return { since: start.toISOString(), until: until.toISOString() };
-}
-
-export function aiResponsesHrefForRun(
-  finishedAt: string,
-  extra: { symbol?: string; timeframe?: string } = {},
-): string {
-  const { since, until } = aiResponsesWindowForRun(finishedAt);
-  const params = new URLSearchParams();
-  params.set("since", since);
-  params.set("until", until);
-  if (extra.symbol) params.set("symbol", extra.symbol);
-  if (extra.timeframe) params.set("timeframe", extra.timeframe);
-  return `/admin/ai/responses?${params.toString()}`;
-}

@@ -10,14 +10,11 @@ import pytest
 
 SIGNALS = Path(__file__).resolve().parents[2] / "signals"
 
-# Everything the engine executes to produce and settle a delivered signal.
+# Everything the engine executes to settle outcomes (EA-only; no AI scans).
 LIVE_PATH = [
     SIGNALS / "run.py",
-    SIGNALS / "xau_scan.py",
-    SIGNALS / "pipeline" / "composer.py",
     SIGNALS / "pipeline" / "dedup.py",
     SIGNALS / "pipeline" / "market_data.py",
-    SIGNALS / "pipeline" / "scan.py",
     SIGNALS / "pipeline" / "deliver.py",
     SIGNALS / "pipeline" / "engine.py",
     SIGNALS / "outcomes" / "tracker.py",
@@ -29,7 +26,6 @@ LIVE_PATH = [
     SIGNALS / "persistence" / "cleanup.py",
     SIGNALS / "models.py",
     SIGNALS / "analysis" / "r_model.py",
-    SIGNALS / "strategies" / "router.py",
 ]
 
 
@@ -57,16 +53,16 @@ def test_live_module_does_not_import_the_ml_tree(path):
     )
 
 
-def test_strategy_router_dispatches_only_to_rule_detectors():
-    """The router is the single place a strategy is chosen. Keeping it free of
-    model calls is what makes the claim above checkable in one file."""
-    source = (SIGNALS / "strategies" / "router.py").read_text()
-    for banned in ("predict", "score_candidate", "expected_r", "keras", "load_model"):
-        assert banned not in source, f"router.py references {banned!r}"
-
-
 def test_ml_packages_are_gone():
     root = SIGNALS.parent
     assert not (root / "ml").exists()
     assert not (SIGNALS / "ml").exists()
     assert not (root / "tests" / "ml").exists()
+
+
+def test_ai_clients_are_gone():
+    assert not (SIGNALS / "clients" / "llm.py").exists()
+    assert not (SIGNALS / "rag").exists()
+    assert not (SIGNALS / "xau_scan.py").exists()
+    assert not (SIGNALS / "pipeline" / "scan.py").exists()
+    assert not (SIGNALS / "pipeline" / "composer.py").exists()

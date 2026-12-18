@@ -65,7 +65,7 @@ export function AuthShell({
               </div>
 
               <div className="mt-3 border-t border-zinc-800/80 pt-2.5 flex items-center justify-between text-[10px] font-mono">
-                <span className="text-zinc-400"><T>{"Algo + LLM Confluence:"}</T></span>
+                <span className="text-zinc-400"><T>{"EA lane confluence:"}</T></span>
                 <span className="font-bold text-emerald-400"><T>{"89% Confirmed"}</T></span>
               </div>
             </div>

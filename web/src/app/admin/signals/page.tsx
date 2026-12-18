@@ -29,7 +29,6 @@ export const revalidate = 30;
 
 type SignalsTab =
   | "all"
-  | "llm"
   | "swing"
   | "bbma"
   | "smc"
@@ -38,7 +37,6 @@ type SignalsTab =
   | "ict";
 
 function parseTab(tab: string | undefined): SignalsTab {
-  if (tab === "llm") return "llm";
   if (tab === "swing") return "swing";
   if (tab === "bbma") return "bbma";
   if (tab === "smc") return "smc";
@@ -71,7 +69,6 @@ export default async function AdminSignals({
               ? "ict_fvg"
               : undefined;
   const page = Math.max(1, parseInt(pageParam ?? "1", 10) || 1);
-  const isLlmTab = currentTab === "llm";
 
   const token = serviceRoleToken();
   const [pageData, stats] = await Promise.all([
@@ -100,10 +97,9 @@ export default async function AdminSignals({
       ? currentTab
       : "all";
 
-  const title = isLlmTab ? "LLM Signals" : "Signals";
-  const subtitle = isLlmTab
-    ? "Every signal AI confirmed and stored. Same cards as the main list, scoped to LLM-approved setups."
-    : "Manage and view all stored signals. Export includes TP/SL hits only.";
+  const title = "Signals";
+  const subtitle =
+    "Manage and view all stored signals. Export includes TP/SL hits only.";
 
   return (
     <div className="flex w-full flex-col gap-6">
@@ -124,19 +120,6 @@ export default async function AdminSignals({
         />
       </div>
 
-      {isLlmTab ? (
-        <div className="rounded-xl border border-zinc-200 bg-zinc-950 p-4 text-white shadow-sm">
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-            <p className="font-mono text-xs font-bold uppercase tracking-wider text-emerald-400">
-              <T>{"NEURAL CONFLUENCE VALIDATION ACTIVE"}</T> </p>
-          </div>
-          <p className="mt-1.5 font-mono text-xs text-zinc-300">
-            {`Showing ${total} AI confirmed signal${total === 1 ? "" : "s"} across institutional timeframes.`}
-          </p>
-        </div>
-      ) : null}
-
       {signals.length > 0 ? (
         <>
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -144,7 +127,6 @@ export default async function AdminSignals({
               <SignalCard
                 key={s.id}
                 signal={s}
-                showLlmBadge={isLlmTab}
                 adminSlot={
                   <DeleteSignalButton
                     id={s.id}
@@ -165,9 +147,7 @@ export default async function AdminSignals({
         </>
       ) : (
         <p className="mt-8 text-sm text-slate">
-          <T>{isLlmTab
-            ? "No LLM-confirmed signals yet."
-            : "No signals found for this category."}</T>
+          <T>{"No signals found for this category."}</T>
         </p>
       )}
     </div>

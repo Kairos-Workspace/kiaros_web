@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   comingSoonFilterOption,
   isComingSoonTab,
-  parseAiSignalStrategy,
   parseSignalsBrowseTab,
   SIGNAL_FILTER_OPTIONS,
   ADMIN_SIGNAL_FILTER_OPTIONS,
@@ -12,13 +11,6 @@ import {
 describe("parseSignalsBrowseTab", () => {
   it("accepts the live SMC lane", () => {
     expect(parseSignalsBrowseTab("smc")).toBe("smc");
-  });
-
-  describe("parseAiSignalStrategy", () => {
-    it("falls back to all for removed scalping strategies", () => {
-      expect(parseAiSignalStrategy("scalping")).toBe("all");
-      expect(parseAiSignalStrategy("super-scalping")).toBe("all");
-    });
   });
 
   it("keeps coming-soon strategy ids so the page can open them", () => {

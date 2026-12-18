@@ -1,10 +1,19 @@
 import { readFile, writeFile, mkdir } from "fs/promises";
 import path from "path";
-import type { GeminiPredictionResult } from "@/lib/gemini";
-
 export type EconomicImpact = "HIGH" | "MEDIUM" | "LOW" | "HOLIDAY";
 
-export type EconomicPrediction = GeminiPredictionResult & {
+export type EconomicPredictionFields = {
+  bias: "BULLISH" | "BEARISH" | "NEUTRAL";
+  goldImpact: "BULLISH" | "BEARISH" | "NEUTRAL";
+  predictedOutcome: string;
+  confidence: number;
+  summary: string;
+  macroAnalysis: string;
+  tradingPlaybook: string;
+  modelName: string;
+};
+
+export type EconomicPrediction = EconomicPredictionFields & {
   id: string; // matches event.id
   eventTitle: string;
   currency: string;
