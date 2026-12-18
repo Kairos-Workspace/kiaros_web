@@ -1,5 +1,10 @@
-/** Validate + normalize payloads from the MT5 BBMA / SMC / MSNR / S/R limit / ICT FVG EAs → /api/mt5/signal
+/** Validate + normalize payloads from MT5 strategy EAs → /api/mt5/signal
  * and chart screenshots → /api/mt5/chart. */
+
+import {
+  PUBLIC_SIGNAL_RATIONALE,
+  sanitizePublicRationale,
+} from "@/lib/public-signal-brand";
 
 export const MT5_LIVE_SYMBOLS = new Set(["XAUUSD"]);
 /** Lane id for the signals page tab — not a candle interval. */
@@ -218,20 +223,11 @@ export function parseMt5SignalBody(raw: unknown): Mt5SignalPayload | { error: st
   }
 
   const barTime = num(body.bar_time);
-  const defaultRationale =
-    strategy === "ict_smc"
-      ? "Taught SMC ict_smc (MT5 EA, live, no AI gate)"
-      : strategy === "msnr"
-        ? "MSNR body-zone S/R (MT5 EA, live, no AI gate)"
-        : strategy === "sr_limit"
-          ? "S/R limit at zone edge (MT5 EA, live, no AI gate)"
-          : strategy === "ict_fvg"
-            ? "ICT sweep + CHoCH + FVG retest (MT5 EA, live, no AI gate)"
-            : `Taught BBMA ${strategy} (MT5 EA, live, no AI gate)`;
+  // Public rationale never carries strategy / EA methodology names.
   const rationale =
     typeof body.rationale === "string" && body.rationale.trim()
-      ? body.rationale.trim().slice(0, 2000)
-      : defaultRationale;
+      ? sanitizePublicRationale(body.rationale.trim().slice(0, 2000))
+      : PUBLIC_SIGNAL_RATIONALE;
 
   return {
     symbol,

@@ -3,11 +3,7 @@ import { SignalsGrid } from "@/components/dashboard/SignalsGrid";
 import { Pagination } from "@/components/shared/Pagination";
 import { SignalsBrowseFilter } from "@/components/signals/SignalsBrowseFilter";
 import { SignalsSessionRail } from "@/components/signals/SignalsSessionRail";
-import {
-  getSignals,
-  getSignalsPaginated,
-  type SignalLane,
-} from "@/lib/signals";
+import { getSignalsPaginated } from "@/lib/signals";
 import {
   comingSoonFilterOption,
   type SignalsBrowseTab,
@@ -17,46 +13,6 @@ const ALL_PAGE_SIZE = 20;
 
 export type { SignalsBrowseTab };
 export { parseSignalsBrowseTab } from "@/lib/signals-browse-tabs";
-
-const BBMA_SESSION = {
-  title: "BBMA",
-  subtitle: "XAU H1 — Direct MT5 EA",
-  timeframe: "bbma",
-  lane: "bbma" as SignalLane,
-  emptyHint: "New setups print when H1 bar closes from EA.",
-};
-
-const SMC_SESSION = {
-  title: "SMC",
-  subtitle: "XAU H1 — Liquidity sweep + CHoCH, direct MT5 EA",
-  timeframe: "smc",
-  lane: "default" as SignalLane,
-  emptyHint: "New setups print when H1 bar closes from EA.",
-};
-
-const MSNR_SESSION = {
-  title: "MSNR",
-  subtitle: "XAU H1 — Malaysian S/R body zones, direct MT5 EA",
-  timeframe: "msnr",
-  lane: "default" as SignalLane,
-  emptyHint: "New setups print when H1 bar closes from EA.",
-};
-
-const SR_SESSION = {
-  title: "S/R Limit",
-  subtitle: "XAU H1 — Support/resistance zone-edge entries, direct MT5 EA",
-  timeframe: "sr_limit",
-  lane: "default" as SignalLane,
-  emptyHint: "New setups print when H1 bar closes from EA.",
-};
-
-const ICT_SESSION = {
-  title: "ICT FVG",
-  subtitle: "XAU H1 — Liquidity sweep + CHoCH + FVG retest, direct MT5 EA",
-  timeframe: "ict_fvg",
-  lane: "default" as SignalLane,
-  emptyHint: "New setups print when H1 bar closes from EA.",
-};
 
 function ComingSoonStrategy({
   label,
@@ -84,41 +40,6 @@ function ComingSoonStrategy({
   );
 }
 
-
-async function SessionBlock({
-  title,
-  timeframe,
-  lane,
-  emptyHint,
-  accessToken,
-}: {
-  title: string;
-  timeframe: string;
-  lane: SignalLane;
-  emptyHint: string;
-  accessToken: string | undefined;
-}) {
-  const signals = await getSignals(
-    30,
-    accessToken,
-    timeframe === "bbma" ? undefined : timeframe,
-    lane,
-  );
-
-  return (
-    <section className="space-y-5">
-      {signals.length > 0 ? (
-        <SignalsGrid signals={signals} />
-      ) : (
-        <div className="rounded-xl border border-dashed border-line bg-card px-6 py-14 text-center">
-          <p className="text-sm font-semibold text-ink"><T values={{ strategy: title }}>{"No {strategy} signals yet"}</T></p>
-          <p className="mx-auto mt-1.5 max-w-sm text-sm text-slate"><T>{emptyHint}</T></p>
-        </div>
-      )}
-    </section>
-  );
-}
-
 export async function SignalsBrowse({
   tab,
   page = 1,
@@ -133,11 +54,10 @@ export async function SignalsBrowse({
   hideFilter?: boolean;
 }) {
   const comingSoon = comingSoonFilterOption(tab);
-  const isAllTab = tab === "all";
 
-  const allPage = isAllTab
-    ? await getSignalsPaginated(page, accessToken, undefined, ALL_PAGE_SIZE)
-    : null;
+  const allPage = comingSoon
+    ? null
+    : await getSignalsPaginated(page, accessToken, undefined, ALL_PAGE_SIZE);
 
   return (
     <div className="w-full space-y-8">
@@ -149,7 +69,7 @@ export async function SignalsBrowse({
 
       {comingSoon ? (
         <ComingSoonStrategy label={comingSoon.label} hint={comingSoon.hint} />
-      ) : isAllTab && allPage ? (
+      ) : allPage ? (
         <section className="space-y-5">
           {allPage.signals.length > 0 ? (
             <>
@@ -170,47 +90,7 @@ export async function SignalsBrowse({
             </div>
           )}
         </section>
-      ) : tab === "smc" ? (
-        <SessionBlock
-          accessToken={accessToken}
-          title={SMC_SESSION.title}
-          timeframe={SMC_SESSION.timeframe}
-          lane={SMC_SESSION.lane}
-          emptyHint={SMC_SESSION.emptyHint}
-        />
-      ) : tab === "msnr" ? (
-        <SessionBlock
-          accessToken={accessToken}
-          title={MSNR_SESSION.title}
-          timeframe={MSNR_SESSION.timeframe}
-          lane={MSNR_SESSION.lane}
-          emptyHint={MSNR_SESSION.emptyHint}
-        />
-      ) : tab === "sr" ? (
-        <SessionBlock
-          accessToken={accessToken}
-          title={SR_SESSION.title}
-          timeframe={SR_SESSION.timeframe}
-          lane={SR_SESSION.lane}
-          emptyHint={SR_SESSION.emptyHint}
-        />
-      ) : tab === "ict" ? (
-        <SessionBlock
-          accessToken={accessToken}
-          title={ICT_SESSION.title}
-          timeframe={ICT_SESSION.timeframe}
-          lane={ICT_SESSION.lane}
-          emptyHint={ICT_SESSION.emptyHint}
-        />
-      ) : (
-        <SessionBlock
-          accessToken={accessToken}
-          title={BBMA_SESSION.title}
-          timeframe={BBMA_SESSION.timeframe}
-          lane={BBMA_SESSION.lane}
-          emptyHint={BBMA_SESSION.emptyHint}
-        />
-      )}
+      ) : null}
     </div>
   );
 }

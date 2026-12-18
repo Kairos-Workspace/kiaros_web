@@ -1,5 +1,6 @@
 """Sends confirmed-signal and SL/TP outcome alerts to Telegram."""
 import html
+import re
 
 import requests
 
@@ -29,51 +30,64 @@ def _direction_dot(direction: str) -> str:
     return "🟢" if direction == "long" else "🔴"
 
 
+_PUBLIC_ENGINE = "Algorithmic Intelligence"
+
+
 def _confluence_badge(signal: Signal) -> str:
     """A short banner line when `signal` is a confluence publish -- empty
-    string for every ordinary signal."""
+    string for every ordinary signal. Never lists strategy ids."""
     tags = (signal.indicators or {}).get("confluence_of")
     if not tags:
         return ""
-    names = " + ".join(_esc(str(t)) for t in tags)
-    return f"\U0001F525 <b>CONFLUENCE</b>  {names}\n\n"
+    return f"\U0001F525 <b>CONFLUENCE</b>  {_esc(_PUBLIC_ENGINE)}\n\n"
+
+_STRATEGY_LEAK_RE = re.compile(
+    r"\b(BBMA|SMC|MSNR|ICT|FVG|CHoCH|BOS|Oma\s*Ally|Malaysian|Super\s*Scalp|"
+    r"sr[_\s]?limit|ict[_\s]?fvg|ict[_\s]?smc|bbma[_\s]?(?:reentry|extreme|m15|h4)|"
+    r"Taught\s+BBMA|no\s+AI\s+gate|MT5\s+EA|Expert\s+Advisor)\b",
+    re.IGNORECASE,
+)
+
+
+def _public_timeframe(timeframe: str) -> str:
+    """Clock label only — never EA lane / strategy brands."""
+    tf = (timeframe or "").strip().lower()
+    if tf in ("bbma", "smc", "msnr", "sr_limit", "ict_fvg", "1h"):
+        return "H1"
+    if tf in ("bbma_m15", "15m"):
+        return "M15"
+    if tf in ("bbma_h4", "4h"):
+        return "H4"
+    if tf == "5m":
+        return "M5"
+    if tf == "1m":
+        return "M1"
+    return timeframe or "—"
+
+
+def _sanitize_rationale(text: str) -> str:
+    raw = text or ""
+    had_leak = bool(_STRATEGY_LEAK_RE.search(raw))
+    cleaned = _STRATEGY_LEAK_RE.sub(" ", raw)
+    cleaned = re.sub(r"[·|()[\]]+", " ", cleaned)
+    cleaned = re.sub(r"\s{2,}", " ", cleaned).strip()
+    if len(cleaned) < 6:
+        return f"{_PUBLIC_ENGINE} confirmed setup"
+    if had_leak:
+        letters = re.sub(r"[^a-zA-Z]", "", cleaned)
+        if len(letters) < 24:
+            return f"{_PUBLIC_ENGINE} confirmed setup"
+    return cleaned
 
 
 def _lane_badge(signal: Signal) -> str:
-    """Lane label for pro Telegram templates (Super Scalp / Swing)."""
-    ind = signal.indicators or {}
-    strat = ind.get("strategy", "")
-    tf = signal.timeframe
-    if tf == "5m" and strat == "ict_fvg":
-        return "SUPER SCALP · 5m · ICT FVG"
-    if tf == "1h" and strat == "msnr":
-        return "SWING · 1h · MSNR"
-    return ""
+    """Public engine badge — no strategy names."""
+    return _PUBLIC_ENGINE
 
 
 def _lane_context_line(signal: Signal) -> str:
-    """Secondary lane context: structure/path, session, HTF, zone."""
-    ind = signal.indicators or {}
-    strat = ind.get("strategy", "")
-    tf = signal.timeframe
-    parts: list[str] = []
-    if tf == "5m" and strat == "ict_fvg":
-        if ind.get("structure"):
-            parts.append(f"path {_esc(str(ind['structure']))}")
-        sess = ind.get("market_session")
-        if sess:
-            parts.append(_esc(str(sess)))
-        htf = ind.get("htf_trend")
-        if htf:
-            parts.append(f"HTF 15m {_esc(str(htf))}")
-    elif tf == "1h" and strat == "msnr":
-        htf = ind.get("htf_trend")
-        if htf:
-            parts.append(f"4H bias {_esc(str(htf))}")
-        zl, zh = ind.get("zone_low"), ind.get("zone_high")
-        if zl is not None and zh is not None:
-            parts.append(f"zone {_price(float(zl))}-{_price(float(zh))}")
-    return " · ".join(parts)
+    """No methodology context on public Telegram captions."""
+    return ""
 
 
 def _risk_reward(entry: float, stop: float, target: float) -> str:
@@ -101,7 +115,7 @@ def format_caption(signal: Signal) -> str:
         if context:
             lane_block += f"<i>{context}</i>\n"
     symbol = _esc(signal.symbol)
-    timeframe = _esc(signal.timeframe)
+    timeframe = _esc(_public_timeframe(signal.timeframe))
     return (
         f"{badge}{lane_block}"
         f"{dot} <b>{direction}</b> · <b>{symbol}</b> · <code>{timeframe}</code>\n"
@@ -115,7 +129,7 @@ def format_caption(signal: Signal) -> str:
 
 def format_alert(signal: Signal) -> str:
     """Text-only confirmed-signal alert (no chart). Includes rationale."""
-    return f"{format_caption(signal)}\n<i>{_esc(signal.rationale)}</i>"
+    return f"{format_caption(signal)}\n<i>{_esc(_sanitize_rationale(signal.rationale))}</i>"
 
 
 def send_photo(photo_url: str, caption: str, bot_token: str, chat_id: str,
@@ -277,7 +291,7 @@ _CAPTION_LIMIT = 1000
 
 
 def _analysis_text(signal: Signal) -> str:
-    return f"🧠 <b>Analysis</b>\n<i>{_esc(signal.rationale)}</i>"
+    return f"🧠 <b>Analysis</b>\n<i>{_esc(_sanitize_rationale(signal.rationale))}</i>"
 
 
 def send_alert(signal: Signal, bot_token: str, chat_id: str,
@@ -342,8 +356,8 @@ def format_outcome_alert(signal_row: dict, outcome: str) -> str:
     if direction == "short":
         move = -move
     move_str = f"{move:+.2f}"
-    lane = str(signal_row.get("timeframe") or "").strip()
-    if lane:
+    lane = _public_timeframe(str(signal_row.get("timeframe") or ""))
+    if lane and lane != "—":
         head = (
             f"{emoji} <b>{title}</b> · <b>{symbol}</b> · "
             f"<code>{_esc(lane)}</code> · <b>{direction_label}</b>"

@@ -1,6 +1,10 @@
 /** Outcome (TP/SL hit) Telegram copy. Live hits may send text first;
  * MT5 ChartScreenShot captions reuse the same formatter once the chart is up. */
 import { escapeHtml } from "./format";
+import {
+  formatPublicTimeframe,
+  sanitizePublicRationale,
+} from "./public-signal-brand";
 import type { SignalRow } from "./outcome-rules";
 
 const OUTCOME_META: Record<string, [emoji: string, title: string]> = {
@@ -43,10 +47,11 @@ export function formatOutcomeAlert(row: SignalRow, outcome: string): string {
   let move = exitPrice - entry;
   if (direction === "short") move = -move;
   const moveStr = `${move >= 0 ? "+" : ""}${move.toFixed(2)}`;
-  const lane = (row.timeframe ?? "").trim();
-  const head = lane
-    ? `${emoji} <b>${title}</b> · <b>${esc(row.symbol)}</b> · <code>${esc(lane)}</code> · <b>${esc(direction.toUpperCase())}</b>`
-    : `${emoji} <b>${title}</b> · <b>${esc(row.symbol)}</b> · <b>${esc(direction.toUpperCase())}</b>`;
+  const lane = formatPublicTimeframe(row.timeframe ?? "");
+  const head =
+    lane && lane !== "—"
+      ? `${emoji} <b>${title}</b> · <b>${esc(row.symbol)}</b> · <code>${esc(lane)}</code> · <b>${esc(direction.toUpperCase())}</b>`
+      : `${emoji} <b>${title}</b> · <b>${esc(row.symbol)}</b> · <b>${esc(direction.toUpperCase())}</b>`;
 
   const lines = [
     head,
@@ -74,12 +79,14 @@ export function formatSignalAlert(opts: {
   const risk = Math.abs(opts.entry - opts.stopLoss);
   const reward = Math.abs(opts.takeProfit3 - opts.entry);
   const rr = risk > 0 ? (reward / risk).toFixed(2) : "—";
+  const tf = formatPublicTimeframe(opts.timeframe);
+  const rationale = sanitizePublicRationale(opts.rationale);
   return [
-    `${dot} ${esc(opts.direction.toUpperCase())} · ${esc(opts.symbol)} · ${esc(opts.timeframe)}`,
+    `${dot} ${esc(opts.direction.toUpperCase())} · ${esc(opts.symbol)} · ${esc(tf)}`,
     `Entry  ${price(opts.entry)} · SL  ${price(opts.stopLoss)}`,
     `TP1 ${price(opts.takeProfit)} · TP2 ${price(opts.takeProfit2)} · TP3 ${price(opts.takeProfit3)}`,
     `R:R 1 : ${rr} · after TP1 move SL → entry`,
-    `<i>${esc(opts.rationale)}</i>`,
+    `<i>${esc(rationale)}</i>`,
   ].join("\n");
 }
 

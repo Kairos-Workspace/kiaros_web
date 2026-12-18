@@ -18,100 +18,52 @@ interface StrategyItem {
 
 const STRATEGIES: StrategyItem[] = [
   {
-    id: "smc",
+    id: "flow",
     number: "01",
-    title: "Smart Money Concepts (SMC)",
-    shortName: "SMC",
-    badge: "ORDER FLOW & LIQUIDITY",
+    title: "Orderflow Intelligence",
+    shortName: "Flow",
+    badge: "LIVE EXECUTION",
     description:
-      "Identifies institutional liquidity engineering, order block mitigations, and Change of Character (CHoCH). Capitalizes on retail stop-loss liquidity triggered by market makers.",
+      "Algorithmic Intelligence monitors live Gold microstructure and publishes precise entries when confluence locks — without revealing proprietary model layers.",
     features: [
-      "Liquidity Sweep & CHoCH Confirmation",
-      "Institutional Order Block Identification",
-      "London & New York Killzone Windows",
-      "Targeted 1:3.0+ Minimum Risk-to-Reward",
+      "Multi-session Gold coverage",
+      "Entry · Stop · TP ladder in one ticket",
+      "Audited win / loss track record",
+      "Instant Telegram + terminal dispatch",
     ],
-    timeframe: "M5 • M15 Timeframes",
+    timeframe: "Multi-horizon",
   },
   {
-    id: "ict",
+    id: "risk",
     number: "02",
-    title: "Inner Circle Trader (ICT)",
-    shortName: "ICT",
-    badge: "INEFFICIENCY ARBITRAGE",
+    title: "Risk Architecture",
+    shortName: "Risk",
+    badge: "CAPITAL PROTECTION",
     description:
-      "Exploits Fair Value Gap (FVG) imbalances and market displacement legs. Enters systematically at deep institutional discount equilibrium and exits at premium objective targets.",
+      "Every setup ships with a defined invalidation and staged take-profits so followers manage risk the same way the engine scores outcomes.",
     features: [
-      "Fair Value Gap (FVG) Sweep Detection",
-      "Displacement & Market Equilibrium Logic",
-      "Session Open High-Volume Injections",
-      "Zero Repaint Execution Verification",
+      "Hard stop on every signal",
+      "TP1 / TP2 / TP3 profit ladder",
+      "Breakeven guidance after TP1",
+      "Transparent closed-trade audit",
     ],
-    timeframe: "M15 • H1 Timeframes",
+    timeframe: "Per setup",
   },
   {
-    id: "bbma",
+    id: "speed",
     number: "03",
-    title: "BBMA Volatility & Momentum",
-    shortName: "BBMA",
-    badge: "DYNAMIC RE-ENTRY",
+    title: "Realtime Delivery",
+    shortName: "Live",
+    badge: "ZERO DELAY STACK",
     description:
-      "Algorithmic momentum system tracking Bollinger Band standard deviations and multi-layer moving average alignments for high-velocity exhaustion and re-entry moves.",
+      "Signals land on the dashboard and Telegram as soon as Algorithmic Intelligence confirms — chart context included when available.",
     features: [
-      "Bollinger Band Extreme Deviation Tracking",
-      "Multi-Layer Moving Average Alignment",
-      "Momentum Re-entry & Profit Ladders",
-      "Direct MT5 Expert Advisor Automation",
+      "Web + Telegram dual feed",
+      "Chart screenshot when available",
+      "Outcome alerts on TP / SL",
+      "No monthly signal paywall",
     ],
-    timeframe: "H1 Swing Horizon",
-  },
-  {
-    id: "supply-demand",
-    number: "04",
-    title: "Supply & Demand Imbalance",
-    shortName: "S/D",
-    badge: "WHOLESALE LIQUIDITY",
-    description:
-      "Maps fresh institutional accumulation and distribution zones (RBD/DBR) where banks absorb retail orders, targeting pristine wholesale pricing and mitigation retests.",
-    features: [
-      "Fresh Imbalance Zone Detection",
-      "Institutional Accumulation & Distribution",
-      "Wholesale Base-Breakout Validation",
-      "High-Confluence Zone Retest Entries",
-    ],
-    timeframe: "M15 • H4 Timeframes",
-  },
-  {
-    id: "crt",
-    number: "05",
-    title: "Candle Range Theory (CRT)",
-    shortName: "CRT",
-    badge: "RANGE EXPANSION",
-    description:
-      "Models candle opening price expansions and false breakout sweeps outside daily session boundaries to exploit mean-reversion with tight mathematical invalidation.",
-    features: [
-      "Session High/Low Sweep Mechanics",
-      "Candle Open Expansion Detection",
-      "Liquidity Pool Run Invalidation",
-      "Ultra-Tight Stop Loss Optimization",
-    ],
-    timeframe: "M5 • M30 Timeframes",
-  },
-  {
-    id: "msnr",
-    number: "06",
-    title: "Market Structure & S/R (MSNR)",
-    shortName: "MSNR",
-    badge: "KEY LEVEL BREAKOUT",
-    description:
-      "Multi-timeframe structural trend mapping across major swing pivots, verified Break of Structure (BOS), and validated institutional support/resistance levels.",
-    features: [
-      "Multi-Timeframe BOS & CHoCH Mapping",
-      "Validated Structural S/R Confirmation",
-      "Session Momentum Trend Continuity",
-      "Asymmetric Risk-Reward Scaling",
-    ],
-    timeframe: "H1 • D1 Timeframes",
+    timeframe: "Always on",
   },
 ];
 
@@ -204,9 +156,9 @@ export function StrategyArchitecture() {
         {/* Section Header */}
         <div className="mx-auto max-w-3xl text-center">
           <h2 className="text-3xl font-black tracking-tight text-zinc-950 sm:text-4xl md:text-5xl">
-            <T>{"MT5 EA Trading Strategies"}</T> </h2>
+            <T>{"Algorithmic Intelligence"}</T> </h2>
           <p className="mt-3 text-sm text-zinc-600 sm:text-base leading-relaxed">
-            <T>{"Rule-based Expert Advisors on MetaTrader 5 detect liquidity sweeps, S/R zones, and volatility patterns on Gold — then publish precise entries and targets with no LLM gate."}</T> </p>
+            <T>{"Proprietary quantitative models scan Gold in real time and publish precise entries, stops, and targets — methodology stays private; execution stays transparent."}</T> </p>
         </div>
 
         {/* Carousel: Multi-Card Slider with Elevated Center Focal Card */}
@@ -345,14 +297,14 @@ export function StrategyArchitecture() {
                       {/* Bottom CTA Link */}
                       <div className="mt-6 border-t border-zinc-100 pt-4">
                         <Link
-                          href={`/signals?tab=${s.id}`}
+                          href="/signals"
                           className={`inline-flex items-center gap-1.5 font-mono text-xs font-bold transition-colors ${
                             isMiddle
                               ? "text-zinc-950 hover:text-black font-extrabold"
                               : "text-zinc-700 hover:text-black"
                           }`}
                         >
-                          <span>{t("Explore {strategy} Feeds", { strategy: s.shortName })}</span>
+                          <span>{t("Explore live signals")}</span>
                           <span className="transition-transform group-hover:translate-x-1">→</span>
                         </Link>
                       </div>

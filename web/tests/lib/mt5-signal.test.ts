@@ -66,7 +66,8 @@ describe("parseMt5SignalBody", () => {
     expect(out.timeframe).toBe("smc");
     expect(out.indicators.strategy).toBe("ict_smc");
     expect(out.indicators.source).toBe("mt5_ea");
-    expect(out.rationale).toContain("SMC");
+    expect(out.rationale).toBe("Algorithmic Intelligence confirmed setup");
+    expect(out.rationale).not.toContain("SMC");
   });
 
   it("rejects SMC strategy on the BBMA lane and BBMA strategy on SMC", () => {
@@ -223,11 +224,13 @@ describe("formatSignalAlert", () => {
       confidence: 80,
       rationale: "Taught BBMA",
     });
-    expect(text).toContain("LONG · XAUUSD · 1h");
+    expect(text).toContain("LONG · XAUUSD · H1");
     expect(text).toContain("Entry");
     expect(text).toContain("TP1");
     expect(text).toContain("after TP1 move SL → entry");
-    expect(text).toContain("Taught BBMA");
+    expect(text).toContain("Algorithmic Intelligence");
+    expect(text).not.toContain("Taught BBMA");
+    expect(text).not.toContain("BBMA");
     expect(text).not.toContain("LONG SIGNAL");
     expect(text).not.toContain("████");
   });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatPrice, formatRelativeTime } from "@/lib/format";
+import { formatPrice, formatRelativeTime, formatTimeframe } from "@/lib/format";
 
 describe("formatPrice", () => {
   it("uses no decimals for large prices", () => {
@@ -9,6 +9,18 @@ describe("formatPrice", () => {
 
   it("uses two decimals for small prices", () => {
     expect(formatPrice(3.5)).toBe("3.50");
+  });
+});
+
+describe("formatTimeframe", () => {
+  it("maps strategy lanes to clock labels only", () => {
+    expect(formatTimeframe("bbma")).toBe("H1");
+    expect(formatTimeframe("smc")).toBe("H1");
+    expect(formatTimeframe("msnr")).toBe("H1");
+    expect(formatTimeframe("ict_fvg")).toBe("H1");
+    expect(formatTimeframe("sr_limit")).toBe("H1");
+    expect(formatTimeframe("bbma_m15")).toBe("M15");
+    expect(formatTimeframe("bbma_h4")).toBe("H4");
   });
 });
 

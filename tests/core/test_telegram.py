@@ -59,7 +59,7 @@ def test_format_alert_contains_trade_details():
     assert "🟢" in text                        # long = green
     assert "LONG" in text
     assert "<b>BTCUSDT</b>" in text
-    assert "1h" in text
+    assert "H1" in text
     assert "<code>108240</code>" in text        # entry
     assert "<code>106900</code>" in text        # stop
     assert "<code>110920</code>" in text        # TP1
@@ -92,8 +92,9 @@ def _confluence_signal():
 def test_format_alert_shows_confluence_badge_when_tagged():
     text = format_alert(_confluence_signal())
     assert "CONFLUENCE" in text
-    assert "cloud_mss@15m" in text
-    assert "msnr@1h" in text
+    assert "Algorithmic Intelligence" in text
+    assert "cloud_mss@15m" not in text
+    assert "msnr@1h" not in text
 
 
 def test_format_alert_omits_confluence_badge_for_normal_signal():
@@ -115,7 +116,7 @@ def test_format_outcome_alert_tp_hit_is_positive():
     assert "TP1 HIT" in text
     assert "✅" in text
     assert "BTCUSD" in text
-    assert "<code>1h</code>" in text
+    assert "<code>H1</code>" in text
     assert "Next: TP2" in text
     assert "━━━━━━━━" not in text
     assert "(+2.00)" in text
@@ -129,7 +130,8 @@ def test_format_outcome_alert_sl_hit_is_negative():
     assert "STOP LOSS" in text
     assert "🛑" in text
     assert "SHORT" in text
-    assert "<code>msnr</code>" in text
+    assert "<code>H1</code>" in text
+    assert "msnr" not in text
     assert "(-2.00)" in text                 # short stopped out 2.00 against
 
 
@@ -206,7 +208,7 @@ def test_maybe_send_alert_skips_swing_without_chart(monkeypatch):
     assert calls == []
 
 
-def test_format_alert_shows_super_scalp_lane():
+def test_format_alert_hides_strategy_brands():
     setup = CandidateSetup(
         symbol="XAUUSD", direction="long", entry=2000.0,
         stop_loss=1995.0, take_profit=2005.0,
@@ -217,13 +219,15 @@ def test_format_alert_shows_super_scalp_lane():
     )
     sig = make_signal(setup, Confirmation("confirm", 75, "Clean FVG."), [], timeframe="5m")
     text = format_alert(sig)
-    assert "SUPER SCALP" in text
-    assert "ICT FVG" in text
-    assert "bullish_choch_fvg" in text
-    assert "HTF 15m up" in text
+    assert "Algorithmic Intelligence" in text
+    assert "M5" in text
+    assert "SUPER SCALP" not in text
+    assert "ICT FVG" not in text
+    assert "bullish_choch_fvg" not in text
+    assert "FVG" not in text
 
 
-def test_format_alert_shows_swing_msnr_lane():
+def test_format_alert_hides_msnr_lane_details():
     setup = CandidateSetup(
         symbol="XAUUSD", direction="short", entry=4100.0,
         stop_loss=4110.0, take_profit=4080.0,
@@ -235,10 +239,12 @@ def test_format_alert_shows_swing_msnr_lane():
     sig = make_signal(setup, Confirmation("confirm", 70, "Zone rejection."), [],
                       timeframe="1h")
     text = format_alert(sig)
-    assert "SWING" in text
-    assert "MSNR" in text
-    assert "4H bias down" in text
-    assert "4095" in text and "4105" in text
+    assert "Algorithmic Intelligence" in text
+    assert "H1" in text
+    assert "MSNR" not in text
+    assert "SWING" not in text
+    assert "4H bias" not in text
+
 
 
 def test_maybe_send_alert_swallows_send_failure(monkeypatch):
@@ -520,13 +526,17 @@ def _chart_signal_with_rationale(rationale, chart_url="http://x/sig.png"):
 
 def test_photo_caption_includes_analysis_when_short():
     rec = _ChartRec()
-    sig = _chart_signal_with_rationale("Swept the low then CHoCH up into the FVG.")
+    sig = _chart_signal_with_rationale(
+        "Swept the low then structure shifted higher into the imbalance."
+    )
     send_alert(sig, "tok", "chat", session=rec)
     assert len(rec.calls) == 1
     assert rec.calls[0]["url"].endswith("/sendPhoto")
     cap = rec.calls[0]["json"]["caption"]
     assert "Analysis" in cap
-    assert "CHoCH up into the FVG" in cap
+    assert "structure shifted higher" in cap
+    assert "CHoCH" not in cap
+    assert "FVG" not in cap
 
 
 def test_long_analysis_falls_back_to_followup_message():

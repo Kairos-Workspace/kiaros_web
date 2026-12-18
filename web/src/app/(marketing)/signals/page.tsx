@@ -9,7 +9,7 @@ export async function generateMetadata() {
   const { t } = await getTranslations();
   return {
     title: t("Live Signals Terminal"),
-    description: t("Live real-time trade signals across sessions (SMC, ICT, BBMA) — entry, stop loss, profit targets, and audited outcomes."),
+    description: t("Live real-time trade signals powered by Algorithmic Intelligence — entry, stop loss, profit targets, and audited outcomes."),
   };
 }
 
@@ -32,7 +32,7 @@ export default async function SignalsPage({
       <PageHeader
         theme="signals"
         title="Live Signals Terminal"
-        subtitle="Real-time systematic setups across active trading sessions — precise entry levels, stop loss (SL), and multi-target profit ladders (TP) from live MT5 EAs."
+        subtitle="Real-time systematic setups powered by Algorithmic Intelligence — precise entry levels, stop loss (SL), and multi-target profit ladders (TP)."
       />
 
       <div className="page-container relative z-10 w-full flex-1 py-6 sm:py-8 lg:py-10">

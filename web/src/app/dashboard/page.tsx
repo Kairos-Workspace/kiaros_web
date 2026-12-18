@@ -39,7 +39,7 @@ export default async function Dashboard({
   return (
     <DashboardShell
       title="Signals"
-      subtitle="AI-confirmed setups and live EA feeds"
+      subtitle="Algorithmic Intelligence live setups"
     >
       <div className="w-full space-y-6">
         {admin === "denied" && user ? (
@@ -51,7 +51,7 @@ export default async function Dashboard({
         <div className="lg:hidden">
           <h1 className="text-2xl font-bold tracking-tight text-ink"><T>{"Signals"}</T></h1>
           <p className="mt-1 text-sm text-slate">
-            <T>{"AI-confirmed setups and live EA feeds"}</T>
+            <T>{"Algorithmic Intelligence live setups"}</T>
           </p>
         </div>
 

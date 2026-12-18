@@ -40,13 +40,14 @@ describe("formatOutcomeAlert", () => {
     expect(text).not.toContain("━━━━━━━━");
   });
 
-  it("includes the lane so TP/SL is attributable", () => {
+  it("includes a public clock lane (not strategy brand) so TP/SL is attributable", () => {
     const text = formatOutcomeAlert(
       row({ timeframe: "msnr", take_profit_1: 110 }),
       "tp1_hit",
     );
-    expect(text).toContain("<code>msnr</code>");
-    expect(text).toMatch(/TP1 HIT[\s\S]*BTCUSDT[\s\S]*msnr[\s\S]*LONG/);
+    expect(text).toContain("<code>H1</code>");
+    expect(text).not.toContain("msnr");
+    expect(text).toMatch(/TP1 HIT[\s\S]*BTCUSDT[\s\S]*H1[\s\S]*LONG/);
   });
 
   it("formats TP3 without next-hint", () => {

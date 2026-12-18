@@ -1,4 +1,5 @@
 import { intlLocale, type Locale } from "@/lib/i18n/config";
+import { formatPublicTimeframe } from "@/lib/public-signal-brand";
 
 // Prices: thousands separators; fewer decimals for large numbers.
 export function formatPrice(value: number): string {
@@ -9,17 +10,9 @@ export function formatPrice(value: number): string {
   });
 }
 
-/** Display label for stored timeframe / lane ids. */
+/** Display label for stored timeframe / lane ids (no strategy names). */
 export function formatTimeframe(timeframe: string): string {
-  if (timeframe === "bbma") return "BBMA";
-  if (timeframe === "bbma_m15") return "BBMA 15m";
-  if (timeframe === "bbma_h4") return "BBMA 4h";
-  if (timeframe === "msnr") return "MSNR";
-  if (timeframe === "sr_limit") return "S/R Limit";
-  if (timeframe === "ict_fvg") return "ICT FVG";
-  if (timeframe === "smc") return "SMC";
-  if (timeframe === "floor") return "Floor";
-  return timeframe;
+  return formatPublicTimeframe(timeframe);
 }
 
 // Absolute timestamp; "never" for null.

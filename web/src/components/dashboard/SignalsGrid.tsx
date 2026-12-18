@@ -8,6 +8,10 @@ import { memo, useCallback, useEffect, useState } from "react";
 
 import type { Signal } from "@/lib/signals";
 import { formatDateTime, formatPrice, formatTimeframe } from "@/lib/format";
+import {
+  PUBLIC_ENGINE_LABEL,
+  sanitizePublicRationale,
+} from "@/lib/public-signal-brand";
 import { RelativeTime } from "@/components/shared/RelativeTime";
 import { CoinIcon } from "@/components/coins/CoinIcon";
 
@@ -25,96 +29,9 @@ function riskReward(signal: Signal): string {
   return `${(reward / risk).toFixed(1)}R`;
 }
 
-function fmtNum(value: number | undefined, digits: number): string | null {
-  if (value === undefined) return null;
-  return value.toFixed(digits);
-}
-
-function indicatorRows(signal: Signal): { label: string; value: string }[] {
-  const ind = signal.indicators;
-  const rows: { label: string; value: string }[] = [];
-  if (ind.strategy === "ce_lwma" || ind.ceTrail !== undefined || ind.lwma200 !== undefined) {
-    const trail = fmtNum(ind.ceTrail, 4);
-    if (trail) rows.push({ label: "CE trail", value: trail });
-    if (ind.ceDirection) rows.push({ label: "CE dir", value: ind.ceDirection });
-    const lwma = fmtNum(ind.lwma200, 4);
-    if (lwma) rows.push({ label: "LWMA 200", value: lwma });
-    if (ind.zone) rows.push({ label: "Zone", value: ind.zone });
-    return rows.length > 0 ? rows : [{ label: "Strategy", value: "CE + LWMA" }];
-  }
-  if (ind.strategy === "ict_smc" || ind.structure) {
-    if (ind.structure) rows.push({ label: "Structure", value: ind.structure });
-    const sweep = fmtNum(ind.sweepLevel, 2);
-    if (sweep) rows.push({ label: "Sweep", value: sweep });
-    const choch = fmtNum(ind.chochLevel, 2);
-    if (choch) rows.push({ label: "CHoCH", value: choch });
-    const atr = fmtNum(ind.atr, 4);
-    if (atr) rows.push({ label: "ATR", value: atr });
-    const adx = fmtNum(ind.adx, 1);
-    if (adx) rows.push({ label: "ADX", value: adx });
-    if (ind.htfTrend) rows.push({ label: "HTF Trend", value: ind.htfTrend });
-    return rows.length > 0 ? rows : [{ label: "Strategy", value: "ICT / SMC" }];
-  }
-  if (ind.strategy === "sr_zone" || ind.zoneLow !== undefined) {
-    if (ind.side) rows.push({ label: "Side", value: ind.side });
-    const lo = fmtNum(ind.zoneLow, 2);
-    const hi = fmtNum(ind.zoneHigh, 2);
-    if (lo && hi) rows.push({ label: "Zone", value: `${lo}–${hi}` });
-    if (ind.touches !== undefined) {
-      rows.push({ label: "Touches", value: String(ind.touches) });
-    }
-    const atr = fmtNum(ind.atr, 4);
-    if (atr) rows.push({ label: "ATR", value: atr });
-    const adx = fmtNum(ind.adx, 1);
-    if (adx) rows.push({ label: "ADX", value: adx });
-    if (ind.htfTrend) rows.push({ label: "HTF Trend", value: ind.htfTrend });
-    return rows.length > 0 ? rows : [{ label: "Strategy", value: "S/R bounce" }];
-  }
-  if (ind.strategy === "cloud_mss" || ind.cloudLow !== undefined) {
-    if (ind.side) rows.push({ label: "Side", value: ind.side });
-    if (ind.ceTrend) rows.push({ label: "CE trend", value: ind.ceTrend });
-    const lo = fmtNum(ind.cloudLow, 2);
-    const hi = fmtNum(ind.cloudHigh, 2);
-    if (lo && hi) rows.push({ label: "Cloud", value: `${lo}–${hi}` });
-    const ma200 = fmtNum(ind.ma200, 2);
-    if (ma200) rows.push({ label: "MA200", value: ma200 });
-    const choch = fmtNum(ind.chochLevel, 2);
-    if (choch) rows.push({ label: "CHoCH", value: choch });
-    const atr = fmtNum(ind.atr, 4);
-    if (atr) rows.push({ label: "ATR", value: atr });
-    const adx = fmtNum(ind.adx, 1);
-    if (adx) rows.push({ label: "ADX", value: adx });
-    if (ind.htfTrend) rows.push({ label: "HTF Trend", value: ind.htfTrend });
-    return rows.length > 0 ? rows : [{ label: "Strategy", value: "Cloud + MSS" }];
-  }
-  if (ind.strategy === "bbma_extreme" || ind.strategy === "bbma_reentry" || ind.bbUpper !== undefined) {
-    if (ind.side) rows.push({ label: "Side", value: ind.side });
-    if (ind.trigger) rows.push({ label: "Trigger", value: ind.trigger });
-    const upper = fmtNum(ind.bbUpper, 2);
-    const lower = fmtNum(ind.bbLower, 2);
-    if (upper && lower) rows.push({ label: "BB band", value: `${lower}–${upper}` });
-    const ma5h = fmtNum(ind.ma5h, 2);
-    const ma5l = fmtNum(ind.ma5l, 2);
-    if (ma5h && ma5l) rows.push({ label: "MA5 band", value: `${ma5l}–${ma5h}` });
-    const atr = fmtNum(ind.atr, 4);
-    if (atr) rows.push({ label: "ATR", value: atr });
-    const adx = fmtNum(ind.adx, 1);
-    if (adx) rows.push({ label: "ADX", value: adx });
-    if (ind.htfTrend) rows.push({ label: "HTF Trend", value: ind.htfTrend });
-    return rows.length > 0 ? rows : [{ label: "Strategy", value: "BBMA" }];
-  }
-  const ema9 = fmtNum(ind.ema9, 2);
-  const ema21 = fmtNum(ind.ema21, 2);
-  const rsi = fmtNum(ind.rsi, 1);
-  const macd = fmtNum(ind.macdHist, 4);
-  if (ema9) rows.push({ label: "EMA 9", value: ema9 });
-  if (ema21) rows.push({ label: "EMA 21", value: ema21 });
-  if (rsi) rows.push({ label: "RSI", value: rsi });
-  if (macd) rows.push({ label: "MACD hist", value: macd });
-  const adx = fmtNum(ind.adx, 1);
-  if (adx) rows.push({ label: "ADX", value: adx });
-  if (ind.htfTrend) rows.push({ label: "HTF Trend", value: ind.htfTrend });
-  return rows.length > 0 ? rows : [{ label: "Indicators", value: "—" }];
+function indicatorRows(_signal: Signal): { label: string; value: string }[] {
+  // Do not surface methodology / indicator fingerprints to end users.
+  return [{ label: "Engine", value: PUBLIC_ENGINE_LABEL }];
 }
 
 function DirectionPill({ direction }: { direction: Signal["direction"] }) {
@@ -686,7 +603,7 @@ function SignalDetailModal({
                 <T>{"Neural Reasoning"}</T></span>
             </div>
             <p className="text-sm leading-relaxed text-zinc-800 font-sans">
-              <T>{signal.rationale}</T>
+              <T>{sanitizePublicRationale(signal.rationale)}</T>
             </p>
           </div>
 

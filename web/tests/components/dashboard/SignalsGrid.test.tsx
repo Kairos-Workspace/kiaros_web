@@ -46,7 +46,7 @@ describe("SignalsGrid", () => {
         signals={[{ ...SIGNAL, chartUrl: "https://example.com/setup.png" }]}
       />,
     );
-    const img = screen.getByAltText(/btcusdt 1h long chart/i);
+    const img = screen.getByAltText(/btcusdt h1 long chart/i);
     // next/image proxies the src through its optimizer, so assert on the
     // encoded original URL rather than an exact match.
     expect(decodeURIComponent(img.getAttribute("src") ?? "")).toContain(
@@ -64,7 +64,7 @@ describe("SignalsGrid", () => {
         }]}
       />,
     );
-    const img = screen.getByAltText(/btcusdt 1h long chart/i);
+    const img = screen.getByAltText(/btcusdt h1 long chart/i);
     expect(decodeURIComponent(img.getAttribute("src") ?? "")).toContain(
       "https://example.com/outcome.png",
     );
