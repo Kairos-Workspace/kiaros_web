@@ -109,11 +109,13 @@ def test_format_caption_shows_confluence_badge_when_tagged():
 def test_format_outcome_alert_tp_hit_is_positive():
     row = {"symbol": "BTCUSD", "direction": "long", "entry": 100.0,
            "stop_loss": 99.0, "take_profit_1": 102.0,
-           "take_profit_2": 104.0, "take_profit_3": 106.0}
+           "take_profit_2": 104.0, "take_profit_3": 106.0,
+           "timeframe": "1h"}
     text = format_outcome_alert(row, "tp1_hit")
     assert "TP1 HIT" in text
     assert "✅" in text
     assert "BTCUSD" in text
+    assert "<code>1h</code>" in text
     assert "Next: TP2" in text
     assert "━━━━━━━━" not in text
     assert "(+2.00)" in text
@@ -122,11 +124,12 @@ def test_format_outcome_alert_tp_hit_is_positive():
 
 def test_format_outcome_alert_sl_hit_is_negative():
     row = {"symbol": "ETHUSD", "direction": "short", "entry": 100.0,
-           "stop_loss": 102.0, "take_profit_1": 98.0}
+           "stop_loss": 102.0, "take_profit_1": 98.0, "timeframe": "msnr"}
     text = format_outcome_alert(row, "sl_hit")
     assert "STOP LOSS" in text
     assert "🛑" in text
     assert "SHORT" in text
+    assert "<code>msnr</code>" in text
     assert "(-2.00)" in text                 # short stopped out 2.00 against
 
 

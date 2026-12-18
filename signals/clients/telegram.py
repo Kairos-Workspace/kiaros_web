@@ -383,9 +383,17 @@ def format_outcome_alert(signal_row: dict, outcome: str) -> str:
     if direction == "short":
         move = -move
     move_str = f"{move:+.2f}"
+    lane = str(signal_row.get("timeframe") or "").strip()
+    if lane:
+        head = (
+            f"{emoji} <b>{title}</b> · <b>{symbol}</b> · "
+            f"<code>{_esc(lane)}</code> · <b>{direction_label}</b>"
+        )
+    else:
+        head = f"{emoji} <b>{title}</b> · <b>{symbol}</b> · <b>{direction_label}</b>"
 
     lines = [
-        f"{emoji} <b>{title}</b> · <b>{symbol}</b> · <b>{direction_label}</b>",
+        head,
         f"Entry {_price(entry)} → {_price(float(exit_price))}  ({move_str})",
     ]
     if next_hint:

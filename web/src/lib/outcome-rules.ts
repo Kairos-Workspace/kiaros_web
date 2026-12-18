@@ -11,6 +11,8 @@
 export type SignalRow = {
   id: string;
   symbol: string;
+  /** Lane id (e.g. msnr, bbma_m15, smc) — used in Telegram outcome captions. */
+  timeframe?: string | null;
   direction: "long" | "short";
   entry: number;
   stop_loss: number;

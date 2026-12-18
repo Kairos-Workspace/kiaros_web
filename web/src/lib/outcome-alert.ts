@@ -45,9 +45,13 @@ export function formatOutcomeAlert(row: SignalRow, outcome: string): string {
   let move = exitPrice - entry;
   if (direction === "short") move = -move;
   const moveStr = `${move >= 0 ? "+" : ""}${move.toFixed(2)}`;
+  const lane = (row.timeframe ?? "").trim();
+  const head = lane
+    ? `${emoji} <b>${title}</b> · <b>${esc(row.symbol)}</b> · <code>${esc(lane)}</code> · <b>${esc(direction.toUpperCase())}</b>`
+    : `${emoji} <b>${title}</b> · <b>${esc(row.symbol)}</b> · <b>${esc(direction.toUpperCase())}</b>`;
 
   const lines = [
-    `${emoji} <b>${title}</b> · <b>${esc(row.symbol)}</b> · <b>${esc(direction.toUpperCase())}</b>`,
+    head,
     `Entry ${price(entry)} → ${price(exitPrice)}  (${moveStr})`,
   ];
   if (nextHint) {

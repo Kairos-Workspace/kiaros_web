@@ -110,6 +110,7 @@ export async function POST(request: Request) {
             const signalRow: SignalRow = {
               id: row.id,
               symbol: row.symbol,
+              timeframe: row.timeframe,
               direction: row.direction === "short" ? "short" : "long",
               entry: row.entry,
               stop_loss: row.stop_loss,
