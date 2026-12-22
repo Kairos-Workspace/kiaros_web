@@ -15,7 +15,7 @@ The EAs connect to `https://kairos-fx-ai.vercel.app`:
 2. In **Tools → Options → Expert Advisors**, enable **Allow WebRequest for listed URL** and add `https://kairos-fx-ai.vercel.app` and `https://api.telegram.org`.
 3. Reattach each EA or open its inputs. Existing chart settings and saved `.set` presets can retain the old URLs, so reset the inputs to the new defaults or update every API URL manually.
 4. Set `WebhookSecret` to the `MT5_WEBHOOK_SECRET` configured in the Vercel production project. This value is intentionally absent from the distributed source. An EA with a missing or too-short key stops initialization before making requests.
-5. Set `TelegramBotToken`, `TelegramChannelId`, and `TelegramTopicId` on every EA. Live text alerts are sent from the VPS. Chart photos still upload to the site.
+5. Set `TelegramBotToken`, `TelegramChannelId`, and `TelegramTopicId` on every EA. Live text alerts are sent from the VPS. If MT5 blocks `https://api.telegram.org`, the EA queues the text and the VPS watcher posts it. Chart photos still upload to the site.
 6. Keep KiarosTickPush attached to the broker's gold chart for tick and candle delivery. Run BBMA, SMC, MSNR, S/R limit and ICT FVG on their own charts as before.
 7. KiarosMSNR (and the later strategy EAs) `#include "KiarosCommon.mqh"`: copy that file and `KiarosTelegram.mqh` into the same `Experts` folder before compiling.
 

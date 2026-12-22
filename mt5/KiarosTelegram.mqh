@@ -58,6 +58,25 @@ string KHtmlEscape(const string raw)
    return out;
   }
 
+bool KQueueTelegramText(const string text)
+  {
+   string name = "kiaros-tg-" + IntegerToString(GetTickCount()) + "-" +
+                 IntegerToString(MathRand()) + ".txt";
+   int h = FileOpen(name, FILE_WRITE|FILE_BIN|FILE_COMMON);
+   if(h == INVALID_HANDLE)
+     {
+      Print("KiarosTelegram: queue open failed ", GetLastError());
+      return false;
+     }
+   uchar bytes[];
+   int n = StringToCharArray(text, bytes, 0, WHOLE_ARRAY, CP_UTF8);
+   if(n > 0 && bytes[n - 1] == 0) n--;
+   if(n > 0) FileWriteArray(h, bytes, 0, n);
+   FileClose(h);
+   Print("KiarosTelegram: queued ", name);
+   return true;
+  }
+
 bool KSendTelegramText(const string text)
   {
    if(!KTelegramReady()) return false;
@@ -80,7 +99,7 @@ bool KSendTelegramText(const string text)
    if(status != 200)
      {
       Print("KiarosTelegram: send failed HTTP ", status, " err ", GetLastError());
-      return false;
+      return KQueueTelegramText(text);
      }
    return true;
   }
