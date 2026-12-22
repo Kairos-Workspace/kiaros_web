@@ -119,6 +119,27 @@ describe("updateSignalOutcomeClaim", () => {
   });
 });
 
+describe("listPendingOutcomeCharts", () => {
+  it("includes SL/TP3 and closed TP1/TP2 breakeven rows missing an outcome chart", async () => {
+    const { listPendingOutcomeCharts } = await import("@/lib/supabase/admin");
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => [],
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await listPendingOutcomeCharts("XAUUSD", { limit: 3 });
+
+    const [url] = fetchMock.mock.calls[0];
+    expect(url).toContain("outcome_chart_url=is.null");
+    expect(url).toContain("sl_hit");
+    expect(url).toContain("tp3_hit");
+    expect(url).toContain("tp1_hit");
+    expect(url).toContain("tp2_hit");
+    expect(url).toContain("closed_at=not.is.null");
+  });
+});
+
 describe("upsertMt5LastTick", () => {
   it("upserts bid/ask/mid to mt5_last_ticks when table exists", async () => {
     const { upsertMt5LastTick } = await import("@/lib/supabase/admin");

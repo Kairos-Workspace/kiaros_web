@@ -6,6 +6,7 @@ import {
   formatOutcomeAlert,
   formatSignalAlert,
   sendTelegramPhoto,
+  telegramOutcomeForRow,
 } from "@/lib/outcome-alert";
 import type { SignalRow } from "@/lib/outcome-rules";
 import {
@@ -106,7 +107,10 @@ export async function POST(request: Request) {
             );
             telegram = true;
           } else if (parsed.kind === "outcome") {
-            const status = (row.status ?? "").trim() || "tp3_hit";
+            const status = telegramOutcomeForRow({
+              status: row.status,
+              closed_at: row.closed_at,
+            });
             const signalRow: SignalRow = {
               id: row.id,
               symbol: row.symbol,
@@ -118,7 +122,8 @@ export async function POST(request: Request) {
               take_profit_1: row.take_profit_1,
               take_profit_2: row.take_profit_2,
               take_profit_3: row.take_profit_3,
-              status,
+              status: row.status,
+              closed_at: row.closed_at,
             };
             await sendTelegramPhoto(
               url,

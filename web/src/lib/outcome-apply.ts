@@ -1,7 +1,8 @@
 /** TS mirror of signals/outcome_tracker.py:apply_events, minus the chart
  * step (never ported — see docs/plan). Same per-event loop: claim (race-safe
  * against the slow Python cron), reclassify a stop-after-TP1 as a win, alert
- * Telegram only on a won claim. */
+ * Telegram only on a won claim. Terminal SL/TP3 text immediately; the MT5
+ * outcome chart is a follow-up photo, not the only alert. */
 import { formatOutcomeAlert } from "./outcome-alert";
 import { alreadyHit, stopToPartialWin, TERMINAL, type OutcomeEvent, type SignalRow } from "./outcome-rules";
 
@@ -18,7 +19,6 @@ export type ApplyTickDeps = {
 };
 
 const ALERTABLE = new Set(["tp1_hit", "tp2_hit", "tp3_hit", "tp_hit", "sl_hit"]);
-const PHOTO_DEFERRED = new Set(["tp3_hit", "tp_hit", "sl_hit"]);
 
 export async function applyTickEvents(
   initialRow: SignalRow,
@@ -63,16 +63,15 @@ export async function applyTickEvents(
     row = { ...row, status: outcome };
     if (terminal) row = { ...row, closed_at: closedAt };
 
+    const alertOutcome = freezeOnly ? "be_hit" : outcome;
     if (
-      !freezeOnly &&
-      ALERTABLE.has(outcome) &&
-      !PHOTO_DEFERRED.has(outcome) &&
+      (freezeOnly || ALERTABLE.has(outcome)) &&
       deps.telegramBotToken &&
       deps.telegramChannelId
     ) {
       try {
         await deps.sendTelegramMessage(
-          formatOutcomeAlert(row, outcome),
+          formatOutcomeAlert(row, alertOutcome),
           deps.telegramBotToken,
           deps.telegramChannelId,
         );

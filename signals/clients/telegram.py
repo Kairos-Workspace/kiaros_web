@@ -324,6 +324,7 @@ def send_no_signal_alert(report: NoSignalReport, bot_token: str, chat_id: str,
 
 _OUTCOME_META = {
     "sl_hit": ("🛑", "STOP LOSS"),
+    "be_hit": ("⚪", "BREAKEVEN"),
     "tp1_hit": ("✅", "TP1 HIT"),
     "tp2_hit": ("✅", "TP2 HIT"),
     "tp3_hit": ("🏆", "TP3 HIT"),
@@ -343,6 +344,8 @@ def format_outcome_alert(signal_row: dict, outcome: str) -> str:
 
     if outcome == "sl_hit":
         exit_price = signal_row["stop_loss"]
+    elif outcome == "be_hit":
+        exit_price = entry
     else:
         tp_map = {
             "tp1_hit": signal_row.get("take_profit_1", signal_row.get("take_profit")),
@@ -355,6 +358,8 @@ def format_outcome_alert(signal_row: dict, outcome: str) -> str:
     move = float(exit_price) - entry
     if direction == "short":
         move = -move
+    if abs(move) < 1e-9:
+        move = 0.0
     move_str = f"{move:+.2f}"
     lane = _public_timeframe(str(signal_row.get("timeframe") or ""))
     if lane and lane != "—":

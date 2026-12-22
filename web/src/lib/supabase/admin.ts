@@ -918,6 +918,7 @@ export type SignalAlertRow = {
   rationale: string;
   chart_url: string | null;
   status: string | null;
+  closed_at?: string | null;
   outcome_chart_url?: string | null;
 };
 
@@ -930,7 +931,7 @@ export async function getSignalAlertRow(
     const response = await fetch(
       `${cfg.url}/rest/v1/signals?id=eq.${encodeURIComponent(id)}` +
         `&select=id,symbol,timeframe,direction,entry,stop_loss,take_profit,` +
-        `take_profit_1,take_profit_2,take_profit_3,confidence,rationale,chart_url,status,outcome_chart_url` +
+        `take_profit_1,take_profit_2,take_profit_3,confidence,rationale,chart_url,status,closed_at,outcome_chart_url` +
         `&limit=1`,
       { headers: headers(cfg.serviceKey), ...READ_CACHE },
     );
@@ -1002,7 +1003,13 @@ export async function listPendingSetupCharts(
   }
 }
 
-const PENDING_OUTCOME_STATUSES = ["tp3_hit", "tp_hit", "sl_hit"] as const;
+const PENDING_OUTCOME_STATUSES = [
+  "tp3_hit",
+  "tp_hit",
+  "sl_hit",
+  "tp1_hit",
+  "tp2_hit",
+] as const;
 const PENDING_OUTCOME_MAX_AGE_HOURS = 72;
 
 export type PendingOutcomeChart = PendingSetupChart & {
@@ -1028,6 +1035,7 @@ export async function listPendingOutcomeCharts(
       `${cfg.url}/rest/v1/signals?symbol=eq.${encodeURIComponent(canon)}` +
         `&outcome_chart_url=is.null&shadow=is.false` +
         `&status=in.(${PENDING_OUTCOME_STATUSES.join(",")})` +
+        `&closed_at=not.is.null` +
         `&closed_at=gte.${encodeURIComponent(since)}` +
         `&select=id,symbol,timeframe,direction,entry,stop_loss,take_profit,` +
         `take_profit_2,take_profit_3,indicators,created_at,status,closed_at` +

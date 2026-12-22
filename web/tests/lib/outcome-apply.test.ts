@@ -38,18 +38,20 @@ function deps(claimResults: boolean[]) {
 }
 
 describe("applyTickEvents", () => {
-  it("claims terminal sl_hit but does not text-alert (MT5 photo owns it)", async () => {
+  it("texts immediately on terminal sl_hit", async () => {
     const d = deps([true]);
     const { latest } = await applyTickEvents(row(), [["sl_hit", "2026-08-04T12:00:00Z"]], d);
     expect(latest).toBe("sl_hit");
-    expect(d.alerts).toHaveLength(0);
+    expect(d.alerts).toHaveLength(1);
+    expect(d.alerts[0]).toContain("STOP LOSS");
   });
 
-  it("claims tp3_hit but does not text-alert", async () => {
+  it("texts immediately on tp3_hit", async () => {
     const d = deps([true]);
     const { latest } = await applyTickEvents(row(), [["tp3_hit", "2026-08-04T12:00:00Z"]], d);
     expect(latest).toBe("tp3_hit");
-    expect(d.alerts).toHaveLength(0);
+    expect(d.alerts).toHaveLength(1);
+    expect(d.alerts[0]).toContain("TP3 HIT");
   });
 
   it("still texts immediate tp1_hit", async () => {
@@ -77,7 +79,7 @@ describe("applyTickEvents", () => {
     expect(d.alerts).toHaveLength(1); // tp2_hit never alerted -- lost the race
   });
 
-  it("reclassifies a stop after TP1 was banked as a win, and does not double-alert", async () => {
+  it("reclassifies a stop after TP1 as a win and texts breakeven", async () => {
     const d = deps([true, true]);
     const events: OutcomeEvent[] = [
       ["tp1_hit", "2026-08-04T12:00:00Z"],
@@ -90,7 +92,24 @@ describe("applyTickEvents", () => {
     expect(latest).toBe("tp1_hit");
     expect(finalRow.status).toBe("tp1_hit");
     expect(d.claims[1].status).toBe("tp1_hit");
-    expect(d.alerts).toHaveLength(1); // the freeze itself does not re-alert
+    expect(d.alerts).toHaveLength(2);
+    expect(d.alerts[0]).toContain("TP1 HIT");
+    expect(d.alerts[1]).toContain("BREAKEVEN");
+    expect(d.alerts[1]).not.toContain("STOP LOSS");
+    expect(d.alerts[1]).not.toContain("TP1 HIT");
+  });
+
+  it("texts breakeven when a later tick stops out after TP1 was already banked", async () => {
+    const d = deps([true]);
+    const banked = row({ status: "tp1_hit", tp1_hit_at: "2026-08-04T12:00:00Z" });
+    const { latest } = await applyTickEvents(
+      banked,
+      [["sl_hit", "2026-08-04T12:05:00Z"]],
+      d,
+    );
+    expect(latest).toBe("tp1_hit");
+    expect(d.alerts).toHaveLength(1);
+    expect(d.alerts[0]).toContain("BREAKEVEN");
   });
 
   it("returns latest=null and makes no claim when there are no events", async () => {

@@ -771,6 +771,34 @@ def test_apply_events_stops_and_skips_alert_when_claim_fails(monkeypatch):
     assert calls["alerts"] == ["tp1_hit"]        # tp2_hit never alerted — lost the race
 
 
+def test_apply_events_alerts_breakeven_when_stop_follows_tp1(monkeypatch):
+    calls = {"alerts": []}
+
+    monkeypatch.setattr(
+        outcome_tracker, "update_signal_outcome",
+        lambda *a, **k: True,
+    )
+    monkeypatch.setattr(outcome_tracker, "attach_outcome_chart",
+                        lambda *a, **k: None)
+    monkeypatch.setattr(outcome_tracker, "set_outcome_chart_url",
+                        lambda *a, **k: None)
+    monkeypatch.setattr(
+        outcome_tracker, "send_outcome_alert",
+        lambda row, outcome, token, chat_id, **k: calls["alerts"].append(outcome),
+    )
+
+    row = _live_row(days_old=0, take_profit_1=105.0, take_profit_2=110.0,
+                    take_profit_3=115.0, status="tp1_hit",
+                    tp1_hit_at="2026-08-04T12:00:00+00:00")
+    final_row, latest = outcome_tracker.apply_events(
+        row, [("sl_hit", "2026-08-04T12:05:00+00:00")], [], _config(telegram=True),
+    )
+
+    assert latest == "tp1_hit"
+    assert final_row["status"] == "tp1_hit"
+    assert calls["alerts"] == ["be_hit"]
+
+
 def _chart_backfill_row(**overrides):
     row = {"id": "s1", "symbol": "BTCUSDT", "timeframe": "5m",
            "direction": "long", "entry": 100.0, "stop_loss": 98.0,

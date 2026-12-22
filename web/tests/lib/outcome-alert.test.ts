@@ -4,6 +4,7 @@ import {
   formatOutcomeAlert,
   sendTelegramMessage,
   sendTelegramPhoto,
+  telegramOutcomeForRow,
 } from "@/lib/outcome-alert";
 import type { SignalRow } from "@/lib/outcome-rules";
 
@@ -65,6 +66,43 @@ describe("formatOutcomeAlert", () => {
     expect(text).toContain("STOP LOSS");
     expect(text).toContain("<b>BTCUSDT</b>");
     expect(text).not.toContain("━━━━━━━━");
+  });
+
+  it("formats a breakeven close at entry with a flat move", () => {
+    const text = formatOutcomeAlert(
+      row({ timeframe: "bbma_m15", status: "tp1_hit", closed_at: "2026-08-04T12:05:00Z" }),
+      "be_hit",
+    );
+    expect(text).toContain("BREAKEVEN");
+    expect(text).toContain("<code>M15</code>");
+    expect(text).toContain("Entry <code>100</code> → <code>100</code>");
+    expect(text).toContain("+0.00");
+    expect(text).not.toContain("STOP LOSS");
+    expect(text).not.toContain("TP1 HIT");
+    expect(text).not.toContain("Next:");
+  });
+});
+
+describe("telegramOutcomeForRow", () => {
+  it("maps a closed TP1/TP2 row to breakeven for the chart follow-up", () => {
+    expect(
+      telegramOutcomeForRow({
+        status: "tp1_hit",
+        closed_at: "2026-08-04T12:05:00Z",
+      }),
+    ).toBe("be_hit");
+    expect(
+      telegramOutcomeForRow({
+        status: "tp2_hit",
+        closed_at: "2026-08-04T12:05:00Z",
+      }),
+    ).toBe("be_hit");
+  });
+
+  it("keeps terminal SL/TP3 statuses unchanged", () => {
+    expect(telegramOutcomeForRow({ status: "sl_hit", closed_at: "t" })).toBe("sl_hit");
+    expect(telegramOutcomeForRow({ status: "tp3_hit", closed_at: "t" })).toBe("tp3_hit");
+    expect(telegramOutcomeForRow({ status: "tp1_hit", closed_at: null })).toBe("tp1_hit");
   });
 });
 

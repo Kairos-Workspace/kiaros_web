@@ -123,6 +123,18 @@ def test_format_outcome_alert_tp_hit_is_positive():
     assert "<code>100</code>" in text and "<code>102</code>" in text
 
 
+def test_format_outcome_alert_breakeven_is_flat_at_entry():
+    row = {"symbol": "XAUUSD", "direction": "short", "entry": 3606.24,
+           "stop_loss": 3627.00, "take_profit_1": 3598.00, "timeframe": "bbma_m15"}
+    text = format_outcome_alert(row, "be_hit")
+    assert "BREAKEVEN" in text
+    assert "STOP LOSS" not in text
+    assert "TP1 HIT" not in text
+    assert "<code>M15</code>" in text
+    assert "(+0.00)" in text
+    assert "<code>3606.24</code>" in text
+
+
 def test_format_outcome_alert_sl_hit_is_negative():
     row = {"symbol": "ETHUSD", "direction": "short", "entry": 100.0,
            "stop_loss": 102.0, "take_profit_1": 98.0, "timeframe": "msnr"}

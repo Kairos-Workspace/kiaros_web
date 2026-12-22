@@ -334,18 +334,19 @@ def apply_events(row: dict, events: list[tuple[str, str]], window: list,
                                                 session=session)
             if chart_url:
                 row = {**row, "outcome_chart_url": chart_url}
-        if (not freeze_only
-                and outcome in ("tp1_hit", "tp2_hit", "tp3_hit", "tp_hit",
-                                "sl_hit")
+        alert_outcome = "be_hit" if freeze_only else outcome
+        if ((freeze_only
+                or outcome in ("tp1_hit", "tp2_hit", "tp3_hit", "tp_hit",
+                               "sl_hit"))
                 and cfg.telegram_bot_token and cfg.telegram_channel_id):
             try:
                 topic_id = getattr(cfg, "telegram_topic_id", None)
                 if topic_id is not None:
-                    send_outcome_alert(row, outcome, cfg.telegram_bot_token,
+                    send_outcome_alert(row, alert_outcome, cfg.telegram_bot_token,
                                        cfg.telegram_channel_id,
                                        topic_id=topic_id)
                 else:
-                    send_outcome_alert(row, outcome, cfg.telegram_bot_token,
+                    send_outcome_alert(row, alert_outcome, cfg.telegram_bot_token,
                                        cfg.telegram_channel_id)
                 print(f"[{symbol}] Telegram outcome alert sent ({outcome})")
             except Exception as exc:
