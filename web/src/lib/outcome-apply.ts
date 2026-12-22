@@ -24,10 +24,11 @@ export async function applyTickEvents(
   initialRow: SignalRow,
   events: OutcomeEvent[],
   deps: ApplyTickDeps,
-): Promise<{ row: SignalRow; latest: string | null }> {
+): Promise<{ row: SignalRow; latest: string | null; alerts: string[] }> {
   let row = initialRow;
   let latest: string | null = null;
   const applied: OutcomeEvent[] = [];
+  const alerts: string[] = [];
 
   for (const [initialOutcome, closedAt] of events) {
     let outcome = initialOutcome;
@@ -64,23 +65,22 @@ export async function applyTickEvents(
     if (terminal) row = { ...row, closed_at: closedAt };
 
     const alertOutcome = freezeOnly ? "be_hit" : outcome;
-    if (
-      (freezeOnly || ALERTABLE.has(outcome)) &&
-      deps.telegramBotToken &&
-      deps.telegramChannelId
-    ) {
-      try {
-        await deps.sendTelegramMessage(
-          formatOutcomeAlert(row, alertOutcome),
-          deps.telegramBotToken,
-          deps.telegramChannelId,
-        );
-      } catch {
-        // best-effort -- the status write already succeeded
+    if (freezeOnly || ALERTABLE.has(outcome)) {
+      alerts.push(alertOutcome);
+      if (deps.telegramBotToken && deps.telegramChannelId) {
+        try {
+          await deps.sendTelegramMessage(
+            formatOutcomeAlert(row, alertOutcome),
+            deps.telegramBotToken,
+            deps.telegramChannelId,
+          );
+        } catch {
+          // best-effort -- the status write already succeeded
+        }
       }
     }
     applied.push([outcome, closedAt]);
   }
 
-  return { row, latest };
+  return { row, latest, alerts };
 }

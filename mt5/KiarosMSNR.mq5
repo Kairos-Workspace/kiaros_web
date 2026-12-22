@@ -16,7 +16,7 @@
 //| https://kairos-fx-ai.vercel.app                                    |
 //+------------------------------------------------------------------+
 #property copyright "Kiaros"
-#property version   "1.00"
+#property version   "1.01"
 
 #define KIAROS_EA       "KiarosMSNR"
 #define KIAROS_LANE     "msnr"

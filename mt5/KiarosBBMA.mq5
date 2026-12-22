@@ -9,18 +9,20 @@
 //|   Defaults: Signal=H1 Bias=H4 Lane=bbma. M15: M15/H1/bbma_m15.   |
 //|                                                                    |
 //| Keep KiarosTickPush.mq5 attached for ticks/candles + outcomes.  |
-//| Allow WebRequest for SignalApiUrl + ChartApiUrl origin:            |
+//| Allow WebRequest for SignalApiUrl + ChartApiUrl origin and         |
+//| https://api.telegram.org                                           |
 //| Tools → Options → Expert Advisors                                  |
 //| WebRequest origin: https://kairos-fx-ai.vercel.app         |
 //+------------------------------------------------------------------+
 #property strict
 #property copyright "Kiaros"
-#property version   "1.08"
+#property version   "1.09"
 
 input string AppSymbol       = "XAUUSD";
 input string SignalApiUrl    = "https://kairos-fx-ai.vercel.app/api/mt5/signal";
 input string ChartApiUrl     = "https://kairos-fx-ai.vercel.app/api/mt5/chart";
 input string WebhookSecret   = ""; // Set MT5_WEBHOOK_SECRET from Vercel in EA inputs.
+#include "KiarosTelegram.mqh"
 input ENUM_TIMEFRAMES SignalPeriod = PERIOD_H1;  // Entry TF (H1, M15 or H4)
 input ENUM_TIMEFRAMES BiasPeriod   = PERIOD_H4;  // HTF bias (H4 with H1, H1 with M15, D1 with H4)
 input string LaneId          = "bbma"; // bbma (H1), bbma_m15 (M15) or bbma_h4 (H4)
@@ -613,6 +615,9 @@ bool Publish(const string direction, const double entry, const double stop,
       signalsOk++;
       string signalId = ExtractJsonString(resp, "id");
       lastStatus = "published " + strategy + " " + direction;
+      if(KSendTelegramText(KFormatSetupAlert(AppSymbol, LaneId, direction,
+                                            entry, stop, tp1, tp2, tp3)))
+         lastStatus = lastStatus + " +tg";
       if(StringLen(signalId) > 0)
         {
          if(UploadSetupChart(signalId))
@@ -654,6 +659,8 @@ int OnInit()
       Print("KiarosBBMA: set WebhookSecret in EA inputs before connecting.");
       return INIT_PARAMETERS_INCORRECT;
      }
+   if(!KTelegramReady())
+      Print("KiarosBBMA: Telegram inputs empty — setup text will wait for the chart photo.");
    if(LaneId != "bbma" && LaneId != "bbma_m15" && LaneId != "bbma_h4")
      {
       Print("KiarosBBMA: LaneId must be bbma, bbma_m15 or bbma_h4 (got ", LaneId, ")");

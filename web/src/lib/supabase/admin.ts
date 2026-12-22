@@ -551,7 +551,7 @@ export async function deleteSignal(id: string): Promise<boolean> {
 
 const OPEN_SIGNAL_COLUMNS =
   "id,symbol,timeframe,direction,entry,stop_loss,take_profit,take_profit_1," +
-  "take_profit_2,take_profit_3,tp1_hit_at,tp2_hit_at,tp3_hit_at,status,created_at";
+  "take_profit_2,take_profit_3,tp1_hit_at,tp2_hit_at,tp3_hit_at,status,created_at,closed_at";
 
 const OPEN_SIGNALS_CACHE_TTL_MS = 3000;
 /** When flat, refresh less often — new opens are rare; SL path still uses
@@ -573,9 +573,12 @@ const openSignalsCache = new Map<string, { rows: SignalRow[]; expiresAt: number 
  * of possibly missing a second level crossed moments later. */
 export async function getOpenSignalsForSymbol(
   symbol: string,
+  opts: { bypassCache?: boolean } = {},
 ): Promise<SignalRow[] | null> {
   const cached = openSignalsCache.get(symbol);
-  if (cached && cached.expiresAt > Date.now()) return cached.rows;
+  if (!opts.bypassCache && cached && cached.expiresAt > Date.now()) {
+    return cached.rows;
+  }
 
   const cfg = config();
   if (!cfg) return null;
@@ -602,6 +605,25 @@ export async function getOpenSignalsForSymbol(
  * of re-evaluating a now-stale status for up to OPEN_SIGNALS_CACHE_TTL_MS. */
 export function invalidateOpenSignalsCache(symbol: string): void {
   openSignalsCache.delete(symbol);
+}
+
+export async function getSignalOutcomeRow(
+  id: string,
+): Promise<SignalRow | null> {
+  const cfg = config();
+  if (!cfg) return null;
+  try {
+    const response = await fetch(
+      `${cfg.url}/rest/v1/signals?id=eq.${encodeURIComponent(id)}` +
+        `&select=${OPEN_SIGNAL_COLUMNS}&limit=1`,
+      { headers: headers(cfg.serviceKey), ...READ_CACHE },
+    );
+    if (!response.ok) return null;
+    const rows = (await response.json()) as SignalRow[];
+    return Array.isArray(rows) && rows.length > 0 ? rows[0] : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Upsert the latest MT5 broker quote so the Python engine can require a
@@ -1254,7 +1276,7 @@ export async function updateSignalOutcomeClaim(
   if (terminal) payload.closed_at = at;
 
   const response = await fetch(
-    `${cfg.url}/rest/v1/signals?id=eq.${id}&status=eq.${opts.expectedStatus}`,
+    `${cfg.url}/rest/v1/signals?id=eq.${id}&status=eq.${opts.expectedStatus}&closed_at=is.null`,
     {
       method: "PATCH",
       headers: { ...headers(cfg.serviceKey), Prefer: "return=representation" },

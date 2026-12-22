@@ -56,6 +56,19 @@ describe("getOpenSignalsForSymbol", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("bypasses cache when a fresh read is requested", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => [{ id: "sig-1", symbol: "XAUUSD" }],
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await getOpenSignalsForSymbol("XAUUSD");
+    await getOpenSignalsForSymbol("XAUUSD", { bypassCache: true });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("refetches after invalidateOpenSignalsCache", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: true,
@@ -88,6 +101,7 @@ describe("updateSignalOutcomeClaim", () => {
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toContain("id=eq.sig-1");
     expect(url).toContain("status=eq.open");
+    expect(url).toContain("closed_at=is.null");
     expect(init.method).toBe("PATCH");
     expect(init.headers.Prefer).toBe("return=representation");
     const body = JSON.parse(init.body);

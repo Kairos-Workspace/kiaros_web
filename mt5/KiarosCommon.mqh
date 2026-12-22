@@ -18,6 +18,7 @@ input string AppSymbol       = "XAUUSD";
 input string SignalApiUrl    = "https://kairos-fx-ai.vercel.app/api/mt5/signal";
 input string ChartApiUrl     = "https://kairos-fx-ai.vercel.app/api/mt5/chart";
 input string WebhookSecret   = ""; // Set MT5_WEBHOOK_SECRET from Vercel in EA inputs.
+#include "KiarosTelegram.mqh"
 input ENUM_TIMEFRAMES SignalPeriod = PERIOD_H1; // Entry TF
 input ENUM_TIMEFRAMES BiasPeriod   = PERIOD_H4; // HTF bias TF (EMA9 vs EMA21)
 input bool   UploadChartShot = true;
@@ -323,6 +324,9 @@ int KPublish(const KSetup &s, const int shift)
       kSignalsOk++;
       kLastStatus = "published " + KIAROS_STRATEGY + " " + s.direction;
       string signalId = KExtractJsonString(resp, "id");
+      if(KSendTelegramText(KFormatSetupAlert(AppSymbol, KIAROS_LANE, s.direction,
+                                            s.entry, s.stop, s.tp1, s.tp2, s.tp3)))
+         kLastStatus += " +tg";
       if(StringLen(signalId) > 0)
          kLastStatus += KUploadSetupChart(signalId) ? " +chart" : " (chart fail)";
       Print(KIAROS_EA, ": ", kLastStatus);
@@ -375,6 +379,8 @@ int KOnInit()
       Print(KIAROS_EA, ": set WebhookSecret in EA inputs before connecting.");
       return INIT_PARAMETERS_INCORRECT;
      }
+   if(!KTelegramReady())
+      Print(KIAROS_EA, ": Telegram inputs empty — setup text will wait for the chart photo.");
    if(PeriodSeconds(BiasPeriod) <= PeriodSeconds(SignalPeriod))
      {
       Print(KIAROS_EA, ": BiasPeriod must be higher than SignalPeriod");

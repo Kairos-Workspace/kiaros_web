@@ -15,7 +15,7 @@
 //| Needs KiarosCommon.mqh in the same folder.                         |
 //+------------------------------------------------------------------+
 #property copyright "Kiaros"
-#property version   "1.00"
+#property version   "1.01"
 
 #define KIAROS_EA       "KiarosSRLimit"
 #define KIAROS_LANE     "sr_limit"

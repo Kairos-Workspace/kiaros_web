@@ -8,18 +8,22 @@
 //| VPS: attach this EA on an XAUUSD chart. On each 5m/15m/1h close  |
 //| the candles API dispatches the GitHub signals engine.              |
 //|                                                                    |
-//| Allow WebRequest for ApiUrl / CandleApiUrl / Chart* origin:        |
+//| Allow WebRequest for ApiUrl / CandleApiUrl / Chart* origin and     |
+//| https://api.telegram.org                                           |
 //| Tools → Options → Expert Advisors                                  |
 //| WebRequest origin: https://kairos-fx-ai.vercel.app         |
 //+------------------------------------------------------------------+
 #property strict
-#property version   "1.31"
+#property version   "1.32"
+#include "KiarosTelegram.mqh"
 
 input string AppSymbol         = "XAUUSD";
 input string ApiUrl            = "https://kairos-fx-ai.vercel.app/api/mt5/tick";
 input string CandleApiUrl      = "https://kairos-fx-ai.vercel.app/api/mt5/candles";
 input string ChartPendingUrl   = "https://kairos-fx-ai.vercel.app/api/mt5/charts/pending";
 input string ChartUploadUrl    = "https://kairos-fx-ai.vercel.app/api/mt5/chart";
+input string OpenApiUrl        = "https://kairos-fx-ai.vercel.app/api/mt5/open";
+input string OutcomeApiUrl     = "https://kairos-fx-ai.vercel.app/api/mt5/outcome";
 input string WebhookSecret     = ""; // Set MT5_WEBHOOK_SECRET from Vercel in EA inputs.
 // 500ms keeps SL/TP responsive on gold while cutting Vercel tick flood ~3×.
 // MinPriceMove stays 0 so any move in the window still posts (no missed levels).
@@ -50,6 +54,24 @@ int      lastStatus     = 0;
 int      lastCandleHttp = 0;
 int      lastChartHttp  = 0;
 string   lastChartStatus = "idle";
+datetime lastOpenPoll    = 0;
+int      openCount       = 0;
+
+struct OpenTrade
+  {
+   string id;
+   string timeframe;
+   string direction;
+   string status;
+   double entry;
+   double stop;
+   double tp1;
+   double tp2;
+   double tp3;
+   bool   hit1;
+   bool   hit2;
+  };
+OpenTrade openTrades[];
 
 string AuthHeaders()
   {
@@ -953,6 +975,8 @@ int OnInit()
       Print("KiarosTickPush: set WebhookSecret in EA inputs before connecting.");
       return(INIT_PARAMETERS_INCORRECT);
      }
+   if(!KTelegramReady())
+      Print("KiarosTickPush: Telegram inputs empty — Vercel backup still settles SL/TP.");
    BackfillClosedM1();
    UpdateStatusComment();
    return(INIT_SUCCEEDED);
@@ -964,9 +988,158 @@ void OnDeinit(const int reason)
    Comment("");
   }
 
+bool JsonHasTrue(const string json, const string key)
+  {
+   return StringFind(json, "\"" + key + "\":true") >= 0;
+  }
+
+bool JsonFieldPresent(const string json, const string key)
+  {
+   string needle = "\"" + key + "\":\"";
+   return StringFind(json, needle) >= 0;
+  }
+
+void RefreshOpenTrades()
+  {
+   if(StringLen(OpenApiUrl) < 8 || StringLen(WebhookSecret) < 8) return;
+   datetime now = TimeCurrent();
+   if(lastOpenPoll > 0 && (now - lastOpenPoll) < 1) return;
+   lastOpenPoll = now;
+   string resp = "";
+   int status = HttpGet(OpenApiUrl + "?symbol=" + AppSymbol, resp);
+   if(status != 200) return;
+   ArrayResize(openTrades, 0);
+   openCount = 0;
+   int pos = 0;
+   while(true)
+     {
+      int idPos = StringFind(resp, "\"id\":\"", pos);
+      if(idPos < 0) break;
+      string block = ExtractJsonObjectFromId(resp, idPos);
+      if(StringLen(block) < 8) break;
+      int n = ArraySize(openTrades);
+      ArrayResize(openTrades, n + 1);
+      openTrades[n].id = ExtractJsonString(block, "id");
+      openTrades[n].timeframe = ExtractJsonString(block, "timeframe");
+      openTrades[n].direction = ExtractJsonString(block, "direction");
+      openTrades[n].status = ExtractJsonString(block, "status");
+      openTrades[n].entry = ExtractJsonNumber(block, "entry");
+      openTrades[n].stop = ExtractJsonNumber(block, "stop_loss");
+      openTrades[n].tp1 = ExtractJsonNumber(block, "take_profit_1");
+      if(openTrades[n].tp1 <= 0.0)
+         openTrades[n].tp1 = ExtractJsonNumber(block, "take_profit");
+      openTrades[n].tp2 = ExtractJsonNumber(block, "take_profit_2");
+      openTrades[n].tp3 = ExtractJsonNumber(block, "take_profit_3");
+      openTrades[n].hit1 = openTrades[n].status == "tp1_hit" ||
+                           openTrades[n].status == "tp2_hit" ||
+                           JsonFieldPresent(block, "tp1_hit_at");
+      openTrades[n].hit2 = openTrades[n].status == "tp2_hit" ||
+                           JsonFieldPresent(block, "tp2_hit_at");
+      pos = idPos + StringLen(block);
+     }
+   openCount = ArraySize(openTrades);
+  }
+
+bool LocalOutcomeHit(const OpenTrade &trade, const double bid, const double ask)
+  {
+   bool isLong = trade.direction != "short";
+   double price = isLong ? bid : ask;
+   bool banked = trade.hit1 || trade.hit2 || trade.status == "tp1_hit" || trade.status == "tp2_hit";
+   double activeStop = banked ? trade.entry : trade.stop;
+   if(isLong)
+     {
+      if(price <= activeStop) return true;
+      if(!trade.hit1 && trade.tp1 > 0.0 && price >= trade.tp1) return true;
+      if(trade.hit1 && !trade.hit2 && trade.tp2 > 0.0 && price >= trade.tp2) return true;
+      if(trade.hit2 && trade.tp3 > 0.0 && price >= trade.tp3) return true;
+     }
+   else
+     {
+      if(price >= activeStop) return true;
+      if(!trade.hit1 && trade.tp1 > 0.0 && price <= trade.tp1) return true;
+      if(trade.hit1 && !trade.hit2 && trade.tp2 > 0.0 && price <= trade.tp2) return true;
+      if(trade.hit2 && trade.tp3 > 0.0 && price <= trade.tp3) return true;
+     }
+   return false;
+  }
+
+string ExtractJsonArray(const string json, const string key)
+  {
+   string needle = "\"" + key + "\":[";
+   int start = StringFind(json, needle);
+   if(start < 0) return "";
+   start += StringLen(needle);
+   int end = StringFind(json, "]", start);
+   if(end < 0) return "";
+   return StringSubstr(json, start, end - start);
+  }
+
+void DropOpenTrade(const int idx)
+  {
+   int n = ArraySize(openTrades);
+   if(idx < 0 || idx >= n) return;
+   for(int j = idx; j < n - 1; j++)
+      openTrades[j] = openTrades[j + 1];
+   ArrayResize(openTrades, n - 1);
+   openCount = ArraySize(openTrades);
+  }
+
+void SendClaimedAlerts(const OpenTrade &trade, const string resp)
+  {
+   string alerts = ExtractJsonArray(resp, "alerts");
+   string names[6];
+   names[0] = "tp1_hit";
+   names[1] = "tp2_hit";
+   names[2] = "tp3_hit";
+   names[3] = "tp_hit";
+   names[4] = "sl_hit";
+   names[5] = "be_hit";
+   for(int i = 0; i < 6; i++)
+     {
+      if(StringFind(alerts, "\"" + names[i] + "\"") >= 0)
+         KSendTelegramText(KFormatOutcomeAlert(AppSymbol, trade.timeframe, trade.direction,
+                                              trade.entry, trade.stop, trade.tp1, trade.tp2,
+                                              trade.tp3, names[i]));
+     }
+  }
+
+void CheckLocalOutcomes(const double bid, const double ask)
+  {
+   if(!KTelegramReady()) return;
+   RefreshOpenTrades();
+   for(int i = 0; i < ArraySize(openTrades); i++)
+     {
+      if(!LocalOutcomeHit(openTrades[i], bid, ask)) continue;
+      string body = StringFormat(
+         "{\"id\":\"%s\",\"bid\":%.5f,\"ask\":%.5f,\"time\":%d}",
+         openTrades[i].id, bid, ask, (int)TimeCurrent());
+      string resp = "";
+      int status = HttpPost(OutcomeApiUrl, body, resp, 8000);
+      if(status == 200 && JsonHasTrue(resp, "claimed"))
+        {
+         SendClaimedAlerts(openTrades[i], resp);
+         string nextStatus = ExtractJsonString(resp, "status");
+         if(StringLen(nextStatus) > 0) openTrades[i].status = nextStatus;
+         openTrades[i].hit1 = openTrades[i].status == "tp1_hit" ||
+                              openTrades[i].status == "tp2_hit";
+         openTrades[i].hit2 = openTrades[i].status == "tp2_hit";
+         if(JsonHasTrue(resp, "closed"))
+           {
+            DropOpenTrade(i);
+            i--;
+           }
+         lastOpenPoll = 0;
+        }
+     }
+  }
+
 void OnTick()
   {
    ticksSeen++;
+   double liveBid = SymbolInfoDouble(_Symbol, SYMBOL_BID);
+   double liveAsk = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+   if(liveBid > 0.0 && liveAsk >= liveBid)
+      CheckLocalOutcomes(liveBid, liveAsk);
    MaybePushClosedM1();
    MaybeUploadPendingCharts();
 

@@ -8,18 +8,20 @@
 //|   Stop beyond the sweep wick + 0.5 ATR; TP 1R/2R/3R             |
 //|                                                                    |
 //| Keep KiarosTickPush.mq5 attached for ticks/candles + outcomes.  |
-//| Allow WebRequest for SignalApiUrl + ChartApiUrl origin:            |
+//| Allow WebRequest for SignalApiUrl + ChartApiUrl origin and         |
+//| https://api.telegram.org                                           |
 //| Tools → Options → Expert Advisors                                  |
 //| WebRequest origin: https://kairos-fx-ai.vercel.app         |
 //+------------------------------------------------------------------+
 #property strict
 #property copyright "Kiaros"
-#property version   "1.01"
+#property version   "1.02"
 
 input string AppSymbol       = "XAUUSD";
 input string SignalApiUrl    = "https://kairos-fx-ai.vercel.app/api/mt5/signal";
 input string ChartApiUrl     = "https://kairos-fx-ai.vercel.app/api/mt5/chart";
 input string WebhookSecret   = ""; // Set MT5_WEBHOOK_SECRET from Vercel in EA inputs.
+#include "KiarosTelegram.mqh"
 input bool   UploadChartShot = true;
 input int    ChartWidth      = 1280;
 input int    ChartHeight     = 720;
@@ -551,6 +553,10 @@ bool Publish(const SmcSetup &setup)
       signalsOk++;
       string signalId = ExtractJsonString(resp, "id");
       lastStatus = "published ict_smc " + setup.direction;
+      if(KSendTelegramText(KFormatSetupAlert(AppSymbol, "smc", setup.direction,
+                                            setup.entry, setup.stop, setup.tp1,
+                                            setup.tp2, setup.tp3)))
+         lastStatus = lastStatus + " +tg";
       if(StringLen(signalId) > 0)
         {
          if(UploadSetupChart(signalId))
@@ -590,6 +596,8 @@ int OnInit()
       Print("KiarosSMC: set WebhookSecret in EA inputs before connecting.");
       return INIT_PARAMETERS_INCORRECT;
      }
+   if(!KTelegramReady())
+      Print("KiarosSMC: Telegram inputs empty — setup text will wait for the chart photo.");
 
    if(_Symbol != AppSymbol && StringFind(_Symbol, "XAU") < 0 && StringFind(_Symbol, "GOLD") < 0)
       Print("KiarosSMC: attach on XAU/GOLD chart (AppSymbol=", AppSymbol, ")");
